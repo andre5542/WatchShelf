@@ -95,11 +95,14 @@ the sidecar; device code comes after.
   watch until another device has saved one, because Storyteller's position
   names the `.m4b` file itself and the listen manifest doesn't. The fix is
   option 1 above (read the file name from a read-only library mount).
-- Connect IQ SDK 9.3.1 for Linux downloads and its compiler runs in the
-  cloud sandbox (checked Dec 17). It can't build for `fr255m` there yet:
-  device profiles come only through the SDK Manager after a Garmin developer
-  sign-in, and the sandbox can't reach Garmin's sign-in and device servers
-  (sso.garmin.com, api.gcs.garmin.com).
+- The watch app builds for the Forerunner 255 Music (`fr255m`) with Connect
+  IQ SDK 9.3.1 on Linux (Dec 17): `monkeyc -f monkey.jungle -d fr255m`
+  finishes with BUILD SUCCESSFUL. The only fr255m warning is the launcher
+  icon, 65x65 scaled down to the watch's 40x40.
+- The simulator starts on Linux (it needs the libwebkit2gtk-4.1 and
+  libsecret packages) but can't load the fr255m yet: it also needs Garmin's
+  font pack in `~/.Garmin/ConnectIQ/Fonts`, which the SDK Manager downloads
+  along with the device files.
 
 ## Next steps
 
