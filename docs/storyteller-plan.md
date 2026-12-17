@@ -95,9 +95,11 @@ the sidecar; device code comes after.
   watch until another device has saved one, because Storyteller's position
   names the `.m4b` file itself and the listen manifest doesn't. The fix is
   option 1 above (read the file name from a read-only library mount).
-- The Connect IQ SDK could not be installed in the cloud sandbox this was
-  written in: its network does not reach developer.garmin.com. Device
-  profiles also need a Garmin developer sign-in in the SDK Manager.
+- Connect IQ SDK 9.3.1 for Linux downloads and its compiler runs in the
+  cloud sandbox (checked Dec 17). It can't build for `fr255m` there yet:
+  device profiles come only through the SDK Manager after a Garmin developer
+  sign-in, and the sandbox can't reach Garmin's sign-in and device servers
+  (sso.garmin.com, api.gcs.garmin.com).
 
 ## Next steps
 
