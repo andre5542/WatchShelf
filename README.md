@@ -1,4 +1,30 @@
-# WatchShelf
+# WatchShelf for Storyteller (work in progress)
+
+**Goal:** a Garmin watch app that downloads and plays audiobooks from a
+self-hosted [Storyteller](https://github.com/andre5542/storyteller)
+server, offline, with listening position kept in sync with Storyteller's
+standard sync (so the phone app, KOReader and CrossInk pick up where the
+watch stopped). First target: **Forerunner 255 Music** (`fr255m`).
+
+This is a fork of [WatchShelf](https://github.com/JediBrooker/WatchShelf)
+(MIT), which does the same for Audiobookshelf. The watch app is kept as
+close to upstream as possible; the Storyteller support goes into the
+sidecar (the small helper server the watch talks to).
+
+**Current state (December 2026): exploration only. Nothing here works with
+Storyteller yet.** The code below this section is still upstream
+WatchShelf for Audiobookshelf. The plan and the mapping from the sidecar's
+routes to Storyteller's API are in
+[docs/storyteller-plan.md](docs/storyteller-plan.md).
+
+Not done yet: a Storyteller sidecar, on-watch sign-in with Storyteller's
+device code, a simulator run on the Forerunner 255 Music, a new app id and
+name for the fork. Nothing is published to the Connect IQ Store.
+
+---
+
+## Upstream WatchShelf README
+
 
 A Garmin **Audio Content Provider** app that downloads and plays audiobooks from a
 self-hosted [Audiobookshelf](https://audiobookshelf.org) (ABS) server on a **Garmin

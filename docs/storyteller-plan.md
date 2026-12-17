@@ -1,0 +1,84 @@
+# Storyteller support: plan and API mapping
+
+Status: exploration (December 2026). Nothing below is built yet.
+
+## Approach
+
+WatchShelf's watch app never talks to Audiobookshelf. It only talks to the
+sidecar (`sidecar/server.js`, one Node file plus ffmpeg), through a dozen small
+routes. So the cheapest way to Storyteller is:
+
+- keep the watch app and its sidecar contract as they are, and
+- teach the sidecar to read from Storyteller instead of Audiobookshelf
+  (a `BACKEND=storyteller` mode, or a separate `server-storyteller.js`).
+
+Storyteller itself stays unchanged. Positions go through Storyteller's
+standard v3 progress API, so every other device keeps syncing as before.
+
+The watch side then only needs small changes: app name and id, login screen
+wording, and (later) sign-in with Storyteller's device code instead of
+typing a username and password.
+
+## Sidecar route mapping
+
+| Sidecar route (watch contract) | Storyteller source |
+| --- | --- |
+| `POST /login {username,password}` | `POST /api/token` (form: username, password; marked deprecated) or, better, the device-code flow below. Sidecar keeps the token, the watch keeps an opaque session id, as today. |
+| `GET /libraries` | Storyteller has one library. Return a single entry. |
+| `GET /list` | `GET /api/v2/books`, filtered to books that have an audiobook. Map to `{id: uuid, title, author}`. |
+| `GET /continue` | Books with an audiobook progression (from the book list's position data, or `GET /api/v2/books/next-up`). To check which fits best. |
+| `GET /authors`, `/series`, `/collections` | `GET /api/v2/creators`, `/api/v2/series`, `/api/v2/collections`, and the book list's `?series=` and `?collection=` filters (an author filter is still to find). |
+| `GET /files?item` | `GET /api/v2/books/{id}/listen/manifest.json`: `readingOrder` gives each track's href and duration. Return them in the shape the watch expects (`files:[{ino,duration}]`), using the track index or href as `ino`. |
+| `GET /transcode?item&file&start&end` | ffmpeg reads `GET /api/v2/books/{id}/listen/{href}` with `Authorization: Bearer <token>` and a time range, the same way it reads Audiobookshelf today. The listen route supports HTTP Range. |
+| `GET /cover?item` | `GET /api/v2/books/{id}/cover?audio&w=...&h=...&format=jpeg`, then resized as today. |
+| `GET /progress?item` | `GET /api/v3/books/{id}/progress?format=audiobook`: reference `"<file href>#t=<seconds>"` plus `progression`. Convert to the watch's `{currentTime, duration}` (whole-book seconds) using the track durations. |
+| `POST /progress` | `POST /api/v3/books/{id}/progress?format=audiobook` with `{modified, device:{id,name}, progression, references:["<file href>#t=<seconds>"]}`. A 409 means another device saved a newer position: keep the server's, as WatchShelf already does for Audiobookshelf. |
+
+## The one open problem: single-.m4b books
+
+Storyteller's position references name the audiobook's own files with the
+time inside that file (`Book.m4b#t=12345.6`). For a book that is one .m4b,
+the listen manifest does not list `Book.m4b`: it lists per-chapter files
+(`00000-00001.mp3`, ...) that the server cuts on first request. Two ways out:
+
+1. **Mount the audiobook folders read-only into the sidecar** at the same
+   path Storyteller uses. The book JSON (`GET /api/v2/books/{id}`) carries
+   `audiobook.filepath`, so the sidecar can list the real files, read
+   durations with ffprobe, and cut chunks straight from disk. References then
+   match Storyteller's exactly. Simplest and fastest; needs the sidecar on the
+   same machine as Storyteller.
+2. **Use the per-chapter files over HTTP** and convert positions with the
+   chapter durations (m4b time = sum of earlier chapters + time in chapter).
+   Works from anywhere, but the first request for each chapter makes
+   Storyteller transcode the whole chapter, which can be slow, and the
+   .m4b's file name still has to come from somewhere (an existing saved
+   position, or option 1).
+
+Leaning to option 1, with option 2 as the fallback for multi-file mp3 books,
+where the manifest hrefs already are the real file names.
+
+## Sign-in on the watch
+
+Storyteller has a device-code sign-in: `POST /api/v2/device/start` returns a
+short `user_code` and a `verification_uri`, the user approves it on their
+phone, and `POST /api/v2/device/token` (polled) returns the session. On a
+Forerunner 255 Music this avoids typing a URL, username and password with
+buttons. First version can keep WatchShelf's username/password login through
+the sidecar; device code comes after.
+
+## Forerunner 255 Music
+
+- Device id `fr255m` (already in `manifest.xml`), 260 x 260 round, Connect IQ 5.2.
+- About 4 GB for music, shared with songs. At 96 kbps mono, an hour is about 43 MB.
+- About 512 KB of app memory for an audio content provider.
+- Downloads happen only during a Wi-Fi sync. On the watch, the sidecar must be
+  HTTPS on port 443 with a valid certificate (see BUILD.md).
+
+## Next steps
+
+1. Storyteller backend in the sidecar, with the existing sidecar tests
+   adapted (`node --test`).
+2. Connect IQ SDK and the `fr255m` device profile, build, run in the simulator
+   against a local Storyteller.
+3. New app id and name for the fork.
+4. Device-code sign-in on the watch.
