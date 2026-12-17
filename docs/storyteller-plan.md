@@ -99,17 +99,18 @@ the sidecar; device code comes after.
   IQ SDK 9.3.1 on Linux (Dec 17): `monkeyc -f monkey.jungle -d fr255m`
   finishes with BUILD SUCCESSFUL. The only fr255m warning is the launcher
   icon, 65x65 scaled down to the watch's 40x40.
-- The simulator starts on Linux (it needs the libwebkit2gtk-4.1 and
-  libsecret packages) but can't load the fr255m yet: it also needs Garmin's
-  font pack in `~/.Garmin/ConnectIQ/Fonts`, which the SDK Manager downloads
-  along with the device files.
+- The app runs in the simulator as a Forerunner 255 Music (Dec 17, Linux,
+  under Xvfb): it opens to "No Media", as expected before a sync, using
+  75 KB of its 508 KB. The simulator needs the libwebkit2gtk-4.1 and
+  libsecret packages. Without Garmin's font pack, `tools/sim-standin-fonts.py`
+  points the watch's fonts at open Roboto fonts of the same height, so text
+  is close to, not exactly, what the watch shows.
 
 ## Next steps
 
 1. Run the sidecar with `BACKEND=storyteller` against the real Storyteller
    server and check login, the book list and one chunk.
-2. Connect IQ SDK and the `fr255m` device profile, build, run in the simulator
-   against the sidecar.
+2. Sign in from the simulator to the sidecar and run a sync of one book.
 3. New app id and name for the fork.
 4. Device-code sign-in on the watch.
 5. Close the single-`.m4b` gap.
