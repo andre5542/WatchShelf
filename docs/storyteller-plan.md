@@ -74,10 +74,21 @@ the sidecar; device code comes after.
 - Downloads happen only during a Wi-Fi sync. On the watch, the sidecar must be
   HTTPS on port 443 with a valid certificate (see BUILD.md).
 
+## Done so far
+
+- `sidecar/storyteller.js`: the mapping between Storyteller's answers and the
+  watch's shapes (track list from the listen manifest, v3 positions to and
+  from whole-book seconds, book list filtering), with tests in
+  `sidecar/test/storyteller.test.js`. Not wired into `server.js` yet.
+- The Connect IQ SDK could not be installed in the cloud sandbox this was
+  written in: its network does not reach developer.garmin.com. Device
+  profiles also need a Garmin developer sign-in in the SDK Manager.
+
 ## Next steps
 
-1. Storyteller backend in the sidecar, with the existing sidecar tests
-   adapted (`node --test`).
+1. Wire `storyteller.js` into the sidecar's routes behind a
+   `BACKEND=storyteller` setting (login, list, files, transcode, cover,
+   progress), and test it against a local Storyteller.
 2. Connect IQ SDK and the `fr255m` device profile, build, run in the simulator
    against a local Storyteller.
 3. New app id and name for the fork.
