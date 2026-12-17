@@ -116,3 +116,59 @@ export function watchBookOf(b) {
   const authors = (b.authors || []).map((a) => a && a.name).filter(Boolean);
   return { id: b.uuid, title: b.title || 'Book', author: authors.join(', ') };
 }
+
+// Books from GET /api/v2/books that have an audiobook, each kept with its raw
+// record so the group and filter helpers below can read authors, series,
+// collections and position without another request.
+export function audioBooks(raw) {
+  return (Array.isArray(raw) ? raw : [])
+    .map((b) => ({ raw: b, book: watchBookOf(b) }))
+    .filter((x) => x.book)
+    .sort((a, b) => String(a.book.title).localeCompare(String(b.book.title)));
+}
+
+// The watch's author/series/collection lists, built from the audio books so
+// every row it can open has something to play.
+export function groupsFromBooks(books) {
+  const tally = (pick) => {
+    const m = new Map();
+    for (const { raw } of books) {
+      for (const g of pick(raw) || []) {
+        if (!g || !g.uuid) { continue; }
+        const e = m.get(g.uuid) || { id: g.uuid, name: g.name || '?', count: 0 };
+        e.count += 1;
+        m.set(g.uuid, e);
+      }
+    }
+    return [...m.values()].sort((x, y) => String(x.name).localeCompare(String(y.name)));
+  };
+  return {
+    authors: tally((b) => b.authors),
+    series: tally((b) => b.series),
+    collections: tally((b) => b.collections).map(({ id, name }) => ({ id, name })),
+  };
+}
+
+export function filterBooks(books, { author, series, collection } = {}) {
+  const has = (list, id) => (list || []).some((g) => g && g.uuid === id);
+  return books
+    .filter(({ raw }) => (!author || has(raw.authors, author))
+      && (!series || has(raw.series, series))
+      && (!collection || has(raw.collections, collection)))
+    .map((x) => x.book);
+}
+
+// Started and not finished: a saved position short of the end, and not marked
+// read. Newest position first.
+export function continueBooks(books) {
+  return books
+    .filter(({ raw }) => {
+      const p = raw.position;
+      if (!p) { return false; }
+      const done = ((p.locator || {}).locations || {}).totalProgression;
+      const status = String((raw.status || {}).name || '').toLowerCase();
+      return !(typeof done === 'number' && done > 0.98) && status !== 'read';
+    })
+    .sort((a, b) => (Number(b.raw.position.timestamp) || 0) - (Number(a.raw.position.timestamp) || 0))
+    .map((x) => x.book);
+}

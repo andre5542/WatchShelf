@@ -35,8 +35,13 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { storytellerRoutes } from './storyteller-routes.js';
 
 const ABS  = (process.env.ABS_URL || '').replace(/\/+$/, '');
+// Fork addition: BACKEND=storyteller reads books from a Storyteller server
+// (STORYTELLER_URL) instead of Audiobookshelf. See docs/storyteller-plan.md.
+const BACKEND = (process.env.BACKEND || 'abs').trim().toLowerCase();
+const STORYTELLER = (process.env.STORYTELLER_URL || '').replace(/\/+$/, '');
 const PORT = Number(process.env.PORT || 8081);
 // Mount prefix. cloudflared (and some proxies) forward it unchanged; we strip it so
 // routes match. A prefix-stripping proxy (Caddy handle_path) sends bare /list, which
@@ -124,7 +129,9 @@ function saveSessions() {
 }
 // exp (unix seconds) from a JWT's payload, or 0 if not decodable.
 const jwtExp = (t) => { try { return JSON.parse(Buffer.from(String(t).split('.')[1], 'base64url').toString()).exp || 0; } catch (e) { return 0; } };
-if (!ABS) { console.error('ABS_URL is required (e.g. http://127.0.0.1:13378)'); process.exit(1); }
+if (BACKEND === 'storyteller') {
+  if (!STORYTELLER) { console.error('STORYTELLER_URL is required with BACKEND=storyteller (e.g. http://127.0.0.1:8001)'); process.exit(1); }
+} else if (!ABS) { console.error('ABS_URL is required (e.g. http://127.0.0.1:13378)'); process.exit(1); }
 
 // fmt=m4a2/m4a3 are protocol guards; m4a3 additionally carries playback speed.
 // 'm4a' keeps the legacy ADTS behavior for older watch builds.
@@ -176,7 +183,9 @@ async function freshAccess(sid, budget = null) {
   // spawn() throw before a child exists to report an error.
   if (typeof sid !== 'string' || !/^[A-Za-z0-9._~+/-]+=*$/.test(sid)) { return null; }
   const s = sessions[sid];
-  if (!s) { return sid || null; }
+  if (!s) { return BACKEND === 'storyteller' ? null : (sid || null); }
+  // Storyteller tokens are opaque and last 30 days; there is nothing to refresh.
+  if (s.backend === 'storyteller') { return s.access; }
   const secondsLeft = jwtExp(s.access) - Math.floor(Date.now() / 1000);
   if (secondsLeft < 60) {
     try {
@@ -413,7 +422,11 @@ async function transcode(req, res, u) {
   if (!tok) { return; }
   // Composite podcast id: only the item half names the ABS resource - the
   // episode's audio is still fetched by file ino, same as a book's.
-  const src = `${ABS}/api/items/${encodeURIComponent(splitId(item).item)}/file/${encodeURIComponent(file)}/download`;
+  let src = `${ABS}/api/items/${encodeURIComponent(splitId(item).item)}/file/${encodeURIComponent(file)}/download`;
+  if (st) {
+    try { src = await st.trackUrl(item, file, tok); } catch (e) { res.writeHead(e.status === 401 ? 401 : 502).end('Storyteller ' + (e.status || 'unreachable')); return; }
+    if (!src) { res.writeHead(404).end('audio file not found'); return; }
+  }
 
   // m4a writes a REAL MP4 container to a temp file (the mp4 muxer needs
   // seekable output for the moov atom - see ffArgs), then serves the file
@@ -549,8 +562,9 @@ async function cover(req, res, u) {
   const access = await accessOrReply(token, replyText(res));
   if (!access) { return; }
   try {
-    const r = await fetch(`${ABS}/api/items/${encodeURIComponent(splitId(item).item)}/cover?format=jpeg`, { headers: bearer(access) });
-    if (!r.ok) { res.writeHead(r.status === 404 ? 404 : 502).end('ABS ' + r.status); return; }
+    const coverSrc = st ? st.coverUrl(item) : `${ABS}/api/items/${encodeURIComponent(splitId(item).item)}/cover?format=jpeg`;
+    const r = await fetch(coverSrc, { headers: bearer(access) });
+    if (!r.ok) { res.writeHead(r.status === 404 ? 404 : 502).end((st ? 'Storyteller ' : 'ABS ') + r.status); return; }
     const src = Buffer.from(await r.arrayBuffer());
     // Downscale to w px wide (aspect preserved), re-encode as a small JPEG.
     // -2 keeps the height even; q:v 6 is a good quality/size tradeoff (~a few KB).
@@ -1011,6 +1025,18 @@ async function libraries(req, res, u) {
   } catch (e) { fail(res, e.status === 401 ? 401 : 502, String(e.message || 'ABS')); }
 }
 
+const st = BACKEND === 'storyteller'
+  ? storytellerRoutes({
+    base: STORYTELLER, ua: UA, kbps: TRANSCODE_AUDIO_BITRATE_KBPS,
+    // Storyteller wants a URL naming the device that saved a position.
+    deviceId: process.env.STORYTELLER_DEVICE_ID || 'https://watchshelf.invalid/garmin',
+    sessions, saveSessions, fail, reply, jsonHead, readJson, validId, accessOrReply,
+  })
+  : null;
+const routes = st
+  ? { ...st, transcode, cover, podcastCandidates: (req, res) => fail(res, 404, 'no podcasts on Storyteller') }
+  : { login, libraries, list, continueListening, authors, series, collections, files, podcastCandidates, transcode, cover, progressRead, progress };
+
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   let p = u.pathname;
@@ -1022,19 +1048,19 @@ const server = http.createServer((req, res) => {
   // server itself) before sending credentials anywhere. Don't change any of
   // the three without updating Login.mc.
   if (p === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok'); return; }
-  if (p === '/login'       && req.method === 'POST') { login(req, res); return; }
-  if (p === '/libraries'   && g) { libraries(req, res, u); return; }
-  if (p === '/list'        && g) { list(req, res, u); return; }
-  if (p === '/continue'    && g) { continueListening(req, res, u); return; }
-  if (p === '/authors'     && g) { authors(req, res, u); return; }
-  if (p === '/series'      && g) { series(req, res, u); return; }
-  if (p === '/collections' && g) { collections(req, res, u); return; }
-  if (p === '/files'       && g) { files(req, res, u); return; }
-  if (p === '/podcasts/candidates' && g) { podcastCandidates(req, res, u); return; }
-  if (p === '/transcode'   && g) { transcode(req, res, u); return; }
-  if (p === '/cover'       && g) { cover(req, res, u); return; }
-  if (p === '/progress'    && g) { progressRead(req, res, u); return; }
-  if (p === '/progress'    && req.method === 'POST') { progress(req, res, u); return; }
+  if (p === '/login'       && req.method === 'POST') { routes.login(req, res); return; }
+  if (p === '/libraries'   && g) { routes.libraries(req, res, u); return; }
+  if (p === '/list'        && g) { routes.list(req, res, u); return; }
+  if (p === '/continue'    && g) { routes.continueListening(req, res, u); return; }
+  if (p === '/authors'     && g) { routes.authors(req, res, u); return; }
+  if (p === '/series'      && g) { routes.series(req, res, u); return; }
+  if (p === '/collections' && g) { routes.collections(req, res, u); return; }
+  if (p === '/files'       && g) { routes.files(req, res, u); return; }
+  if (p === '/podcasts/candidates' && g) { routes.podcastCandidates(req, res, u); return; }
+  if (p === '/transcode'   && g) { routes.transcode(req, res, u); return; }
+  if (p === '/cover'       && g) { routes.cover(req, res, u); return; }
+  if (p === '/progress'    && g) { routes.progressRead(req, res, u); return; }
+  if (p === '/progress'    && req.method === 'POST') { routes.progress(req, res, u); return; }
   res.writeHead(404).end();
 });
 // Sweep temp files stranded by a previous process death (docker restart,
@@ -1050,7 +1076,7 @@ if (CAPTURE) { mkdir(CAPTURE, { recursive: true }).catch((e) => console.error('c
 
 const BIND = process.env.BIND || '127.0.0.1';
 server.listen(PORT, BIND, () => {
-  console.log(`WatchShelf sidecar ${BIND}:${PORT} -> ${ABS}`
+  console.log(`WatchShelf sidecar ${BIND}:${PORT} -> ${st ? `Storyteller ${STORYTELLER}` : ABS}`
     + ` (audio ${TRANSCODE_AUDIO_BITRATE_KBPS} kbps, ${TRANSCODE_AUDIO_CHANNELS} channel${TRANSCODE_AUDIO_CHANNELS === 1 ? '' : 's'},`
     + ` ${TRANSCODE_AUDIO_SAMPLE_RATE} Hz, aac_coder ${TRANSCODE_AAC_CODER})`);
   if (CAPTURE) {

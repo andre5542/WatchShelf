@@ -78,18 +78,33 @@ the sidecar; device code comes after.
 
 - `sidecar/storyteller.js`: the mapping between Storyteller's answers and the
   watch's shapes (track list from the listen manifest, v3 positions to and
-  from whole-book seconds, book list filtering), with tests in
-  `sidecar/test/storyteller.test.js`. Not wired into `server.js` yet.
+  from whole-book seconds, book lists, groups and filters), with tests in
+  `sidecar/test/storyteller.test.js`.
+- `sidecar/storyteller-routes.js`: a Storyteller backend for the sidecar,
+  switched on with `BACKEND=storyteller` and `STORYTELLER_URL=https://...`.
+  Login, library, list, continue, authors, series, collections, files,
+  transcode, cover and progress all answer in the shapes the watch already
+  reads. Positions go to Storyteller's standard v3 progress, so other devices
+  follow the watch and the watch follows them. `STORYTELLER_DEVICE_ID`
+  (optional) sets the device id the positions carry. Without `BACKEND`, the
+  sidecar still talks to Audiobookshelf as before.
+- `sidecar/test/storyteller-backend.test.js`: end-to-end test against a fake
+  Storyteller, including a real ffmpeg chunk. Not yet tried against a real
+  Storyteller server.
+- Known gap: a book that is one `.m4b` file can't save a position from the
+  watch until another device has saved one, because Storyteller's position
+  names the `.m4b` file itself and the listen manifest doesn't. The fix is
+  option 1 above (read the file name from a read-only library mount).
 - The Connect IQ SDK could not be installed in the cloud sandbox this was
   written in: its network does not reach developer.garmin.com. Device
   profiles also need a Garmin developer sign-in in the SDK Manager.
 
 ## Next steps
 
-1. Wire `storyteller.js` into the sidecar's routes behind a
-   `BACKEND=storyteller` setting (login, list, files, transcode, cover,
-   progress), and test it against a local Storyteller.
+1. Run the sidecar with `BACKEND=storyteller` against the real Storyteller
+   server and check login, the book list and one chunk.
 2. Connect IQ SDK and the `fr255m` device profile, build, run in the simulator
-   against a local Storyteller.
+   against the sidecar.
 3. New app id and name for the fork.
 4. Device-code sign-in on the watch.
+5. Close the single-`.m4b` gap.
