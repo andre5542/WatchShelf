@@ -105,12 +105,27 @@ the sidecar; device code comes after.
   libsecret packages. Without Garmin's font pack, `tools/sim-standin-fonts.py`
   points the watch's fonts at open Roboto fonts of the same height, so text
   is close to, not exactly, what the watch shows.
+- One-book test in the simulator against a stand-in Storyteller (Dec 17).
+  The sidecar ran with `BACKEND=storyteller` in front of a small fake
+  server with one two-part book (150 s + 90 s); the watch used a session id
+  from the sidecar's `/login` as its API key, plain HTTP allowed.
+  - Sync: the library, "Continue listening", the book, speed, then
+    "Completed". Both parts were fetched and transcoded.
+  - Playback: the book played from the saved spot. On pause the watch saved
+    `Part%2001.mp3#t=96` (progression 0.4) to Storyteller's v3 progress.
+  - Pull: a newer position set as another device (`Part%2002.mp3#t=60`)
+    reached the watch on the next sync. Playback moved to part 2, starting at
+    the chunk start (WatchShelf resumes chunk-aligned by design), and the
+    watch did not write back an earlier position over it.
+  - Not tried: typing the login on the watch, and the real server. The
+    "NN% of book" line is the share of the book before the current chunk,
+    as in upstream WatchShelf.
 
 ## Next steps
 
 1. Run the sidecar with `BACKEND=storyteller` against the real Storyteller
    server and check login, the book list and one chunk.
-2. Sign in from the simulator to the sidecar and run a sync of one book.
+2. Type the login on the watch in the simulator.
 3. New app id and name for the fork.
 4. Device-code sign-in on the watch.
 5. Close the single-`.m4b` gap.
