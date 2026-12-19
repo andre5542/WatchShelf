@@ -15,6 +15,11 @@ services:
     container_name: watchshelf-sidecar
     environment:
       - ABS_URL=${ABS_URL:-http://host.docker.internal:13378}
+      # Fork: set BACKEND=storyteller and STORYTELLER_URL (Storyteller's address
+      # as seen from this container) to read books from Storyteller instead.
+      - BACKEND=${BACKEND:-}
+      - STORYTELLER_URL=${STORYTELLER_URL:-}
+      - STORYTELLER_DEVICE_ID=${STORYTELLER_DEVICE_ID:-}
       - BIND=0.0.0.0
       - PORT=8081
       # Where the sidecar persists per-user login sessions (each user's ABS

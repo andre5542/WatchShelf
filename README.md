@@ -11,16 +11,16 @@ This is a fork of [WatchShelf](https://github.com/JediBrooker/WatchShelf)
 close to upstream as possible; the Storyteller support goes into the
 sidecar (the small helper server the watch talks to).
 
-**Current state (December 2026): early work, not usable yet.** The sidecar
-has a Storyteller backend (`BACKEND=storyteller`), tested only against a fake
-Storyteller so far. The watch app is still upstream WatchShelf and has not
-been built for the Forerunner 255 Music yet. The plan and the mapping from the
-sidecar's routes to Storyteller's API are in
-[docs/storyteller-plan.md](docs/storyteller-plan.md).
+**Current state (December 2026): first test build.** The sidecar has a
+Storyteller backend (`BACKEND=storyteller`). The watch app is upstream
+WatchShelf, built for the Forerunner 255 Music. In the simulator, against a
+stand-in Storyteller, a book synced, played, and its position went both ways.
+Install steps: [docs/storyteller-install.md](docs/storyteller-install.md).
+The plan and the route mapping: [docs/storyteller-plan.md](docs/storyteller-plan.md).
 
-Not done yet: a run against a real Storyteller server, on-watch sign-in with
-Storyteller's device code, a simulator run on the Forerunner 255 Music, a new
-app id and name for the fork. Nothing is published to the Connect IQ Store.
+Not done yet: a run against a real Storyteller server and a real watch,
+sign-in with Storyteller's device code, a new app id and name for the fork.
+Nothing is published to the Connect IQ Store.
 
 ---
 
