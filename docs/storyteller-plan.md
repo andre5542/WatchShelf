@@ -121,6 +121,52 @@ the sidecar; device code comes after.
     "NN% of book" line is the share of the book before the current chunk,
     as in upstream WatchShelf.
 
+## Without the helper (Dec 19 sprint)
+
+Question: can the watch app run with no separate helper, with what it needs
+built into Storyteller?
+
+What Storyteller already has: sign-in (`/api/token`, and a device-code
+sign-in), the book list (`/api/v2/books`, but every book's full details in
+one reply), positions (v3 progress), and the audio files with byte ranges
+(`streamPartialFile`). Folders of mp3 or m4a files are served as they are; a
+single `.m4b` is split per chapter into the server's codec setting (mp3 by
+default). Storyteller already runs ffmpeg for that.
+
+Simulator test, Forerunner 255 Music, raw 64 kbps mp3 parts, scratch copy of
+the app asking for byte ranges:
+
+| Download | Result |
+| --- | --- |
+| Whole mp3 file, 200 | plays |
+| Byte range cut on an mp3 frame boundary, 206 | plays |
+| Same, 200 | plays |
+| Byte range cut at a plain byte offset, 206 or 200 | rejected, -1005 (media unreadable) |
+
+So a 206 reply is fine, but a range has to start on a frame boundary, which
+the watch can't work out from bytes it never sees. Storyteller's normal range
+replies cut at the exact byte asked for. Plain byte ranges also lose
+WatchShelf's playback speed (the helper bakes speed into each chunk; Garmin's
+player has no speed control) and only work for mp3.
+
+Options:
+
+1. Byte ranges straight from Storyteller, no server change: fails in the
+   simulator as above. Not recommended.
+2. Move the helper's routes into the Storyteller fork as new files under
+   `/api/watch/...`, using Storyteller's own sign-in, database and ffmpeg and
+   reading audio from disk. The watch app stays as it is; only the address
+   changes. It also closes the single-`.m4b` gap, since the server knows the
+   file name. Roughly 500 lines of TypeScript plus tests, mostly ported from
+   the tested `sidecar/storyteller*.js` and the transcode part of
+   `sidecar/server.js`. All new files, so upstream merges rarely touch it.
+3. Rewrite the watch app to call Storyteller directly, with only a chunk
+   endpoint in the fork: the smallest fork change, but the watch app moves
+   far from upstream WatchShelf, and the full book list can be too big for
+   the watch's memory.
+
+Recommendation: option 2.
+
 ## Next steps
 
 1. Run the sidecar with `BACKEND=storyteller` against the real Storyteller
