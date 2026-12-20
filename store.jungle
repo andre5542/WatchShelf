@@ -1,0 +1,7 @@
+# Store build: the Storyteller fork's own app id and device list
+# (store/manifest.xml). The everyday build still uses monkey.jungle.
+project.manifest = store/manifest.xml
+project.typecheck = 0
+
+base.sourcePath = source
+base.resourcePath = resources

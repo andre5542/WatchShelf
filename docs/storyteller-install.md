@@ -3,6 +3,11 @@
 Three parts: run the helper next to Storyteller, give it an HTTPS address,
 then copy the app to the watch and sign in.
 
+**With the Storyteller+ server image** (github.com/andre5542/storyteller,
+once its watch API is merged) you skip the helper: on the watch, enter your
+Storyteller HTTPS address followed by `/api/watch`, for example
+`https://storyteller.yourdomain.com/api/watch`, and go to step 3.
+
 ## 1. Run the helper next to Storyteller (Docker)
 
 On the machine that runs Storyteller:
