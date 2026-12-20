@@ -45,7 +45,7 @@ before(async () => {
       req.on('data', c => { b += c; });
       req.on('end', () => {
         const f = new URLSearchParams(b);
-        if (f.get('username') === 'andre' && f.get('password') === 'pw') { send({ access_token: TOKEN, token_type: 'bearer' }); } else { send({}, 401); }
+        if (f.get('username') === 'reader' && f.get('password') === 'pw') { send({ access_token: TOKEN, token_type: 'bearer' }); } else { send({}, 401); }
       });
       return;
     }
@@ -112,9 +112,9 @@ let sid;
 const get = (path) => fetch(`${base}${path}${path.includes('?') ? '&' : '?'}token=${encodeURIComponent(sid)}`);
 
 test('login keeps the Storyteller token in the sidecar', async () => {
-  const bad = await fetch(`${base}/login`, { method: 'POST', body: JSON.stringify({ username: 'andre', password: 'nope' }) });
+  const bad = await fetch(`${base}/login`, { method: 'POST', body: JSON.stringify({ username: 'reader', password: 'nope' }) });
   assert.equal(bad.status, 401);
-  const r = await fetch(`${base}/login`, { method: 'POST', body: JSON.stringify({ username: 'andre', password: 'pw' }) });
+  const r = await fetch(`${base}/login`, { method: 'POST', body: JSON.stringify({ username: 'reader', password: 'pw' }) });
   assert.equal(r.status, 200);
   sid = (await r.json()).user.token;
   assert.ok(sid && sid !== TOKEN);

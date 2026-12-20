@@ -18,9 +18,13 @@ stand-in Storyteller, a book synced, played, and its position went both ways.
 Install steps: [docs/storyteller-install.md](docs/storyteller-install.md).
 The plan and the route mapping: [docs/storyteller-plan.md](docs/storyteller-plan.md).
 
+Since then: Storyteller+ (the Storyteller fork) serves the watch's API itself
+at `/api/watch`, so no helper container is needed with it, and there is a
+store build, **StoryShelf alpha** (`store.jungle`, `docs/store-release.md`).
+
 Not done yet: a run against a real Storyteller server and a real watch,
-sign-in with Storyteller's device code, a new app id and name for the fork.
-Nothing is published to the Connect IQ Store.
+sign-in with Storyteller's device code. Nothing is published to the Connect
+IQ Store yet.
 
 ---
 
