@@ -1,35 +1,40 @@
-# Connect IQ Store listing (draft)
+# Connect IQ Store listing
 
-Working name: **StoryShelf**. The name is set in `resources/strings/strings.xml`
-(AppName) and must change there before the first upload.
+App name: **StoryShelf alpha** (set for the store build in
+`store/resources/strings/strings.xml`, AppName).
 
 ## Short description
 
-Listen to the audiobooks from your own Storyteller server on your Garmin watch.
+UNTESTED ALPHA for a fork of Storyteller: play its audiobooks on your Garmin watch.
 
 ## Description
 
-Download audiobooks from your own Storyteller server to your watch over Wi-Fi
-and play them with Garmin's music player and Bluetooth headphones. Your place
-syncs both ways: stop on the watch and pick up in the Storyteller app, on an
-e-reader or in the web reader, and the other way round.
+UNTESTED ALPHA. This app has only been tried in Garmin's simulator, not on a
+real watch yet. Expect bugs, and keep your books elsewhere too.
+
+FOR A STORYTELLER FORK ONLY. It works with servers running Storyteller+, a fork
+of Storyteller (github.com/andre5542/storyteller). It does not work with the
+standard Storyteller server, and it isn't made by or affiliated with the
+Storyteller project or Garmin.
+
+What it does: download audiobooks from your own Storyteller+ server to your
+watch over Wi-Fi and play them with Garmin's music player and Bluetooth
+headphones. Your place syncs both ways with the Storyteller app, e-readers and
+the web reader.
 
 - Browse continue listening, all books, or by author, series or collection.
 - Downloads start at your current position, in small parts.
 - Playback speed from 1x to 2x.
-- Sign in on the watch with your Storyteller username and password. Your
+- Sign in on the watch with your Storyteller username and password. The
   password goes only to your own server and isn't stored on the watch.
 
 What you need:
-- Your own Storyteller server, reachable from the watch's Wi-Fi at an
-  https:// address with a valid certificate.
-- The watch API on that server: either the Storyteller+ server image
-  (github.com/andre5542/storyteller), or the WatchShelf helper container next
-  to standard Storyteller (github.com/andre5542/WatchShelf).
-- A Garmin watch that plays music. Tested on the Forerunner 255 Music.
+- A server running Storyteller+ (github.com/andre5542/storyteller), reachable
+  from the watch's Wi-Fi at an https:// address with a valid certificate.
+- On the watch, enter that address followed by /api/watch.
+- A Garmin watch that plays music. Built for the Forerunner 255 Music.
 
-This app doesn't include any books, and it isn't made by or affiliated with
-the Storyteller project or Garmin.
+This app doesn't include any books.
 
 Based on WatchShelf by JediBrooker (MIT licence), which does the same for
 Audiobookshelf.
@@ -47,7 +52,6 @@ Music / audio provider. Free, no in-app payments.
 Forerunner 255 Music only, for now (`store/manifest.xml`). Add others only
 after they've been tested.
 
-## Screenshots
+## What's new (first version)
 
-Take them with the simulator's File > Save Screen Capture, with a real book
-title: the browse menu, the book list, the speed choice and the player.
+See `store/whats-new.txt`.

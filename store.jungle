@@ -4,4 +4,4 @@ project.manifest = store/manifest.xml
 project.typecheck = 0
 
 base.sourcePath = source
-base.resourcePath = resources
+base.resourcePath = resources/drawables;resources/settings;store/resources
