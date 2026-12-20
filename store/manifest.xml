@@ -1,0 +1,17 @@
+<!-- Store build of the Storyteller fork (store.jungle). Its own app id, so it
+     installs beside a cable-installed WatchShelf and never collides with the
+     upstream WatchShelf store app. Products: only watches tested so far.
+     Keep everything else in step with ../manifest.xml. -->
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+    <iq:application entry="WatchShelfApp" id="a1bcf0f6a6084065b059d767594e718b" launcherIcon="@Drawables.launcher" minSdkVersion="3.1.0" name="@Strings.AppName" type="audio-content-provider-app">
+        <iq:products>
+            <iq:product id="fr255m"/>
+        </iq:products>
+        <iq:permissions>
+            <iq:uses-permission id="Communications"/>
+        </iq:permissions>
+        <iq:languages>
+            <iq:language>eng</iq:language>
+        </iq:languages>
+    </iq:application>
+</iq:manifest>

@@ -7,7 +7,8 @@ WORKDIR /app
 # v20.19.0/v22.7.0; on any older base (and it IS a floating tag) the container
 # dies at startup with "Cannot use import statement outside a module". Verified
 # both ways against node:20.18-alpine.
-COPY package.json server.js ./
+# Fork: the Storyteller backend lives in two more modules that server.js imports.
+COPY package.json server.js storyteller.js storyteller-routes.js ./
 ENV PORT=8081 BIND=0.0.0.0
 EXPOSE 8081
 CMD ["node", "server.js"]

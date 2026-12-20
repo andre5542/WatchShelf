@@ -1,0 +1,97 @@
+name: Watch app build
+
+# Builds the store package (.iq) and a cable copy (.prg) for the Forerunner
+# 255 Music, signed with the owner's developer key. Run it by hand, or push a
+# tag like watch-v0.1.0 to also attach both files to a GitHub pre-release.
+# Uploading to the Connect IQ Store stays a manual dashboard step: Garmin has
+# no upload API. See docs/store-release.md.
+#
+# Needs, once:
+# - secret CIQ_DEVELOPER_KEY_B64: base64 of developer_key.der
+# - secret CIQ_DEVICES_TOKEN: read-only token for the private repo with the
+#   Garmin device profiles (Devices/fr255m/...)
+# - optional variable CIQ_DEVICES_REPO (default andre5542/garmin-devices)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: [ "watch-v*" ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: watch-app-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SDK_VERSION: "9.3.1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the secrets are set
+        env:
+          KEY: ${{ secrets.CIQ_DEVELOPER_KEY_B64 }}
+          DEVICES_TOKEN: ${{ secrets.CIQ_DEVICES_TOKEN }}
+        run: |
+          [ -n "$KEY" ] || { echo "::error::Add the CIQ_DEVELOPER_KEY_B64 secret (base64 of developer_key.der)."; exit 1; }
+          [ -n "$DEVICES_TOKEN" ] || { echo "::error::Add the CIQ_DEVICES_TOKEN secret (read access to the device profiles repo)."; exit 1; }
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Download the Connect IQ SDK
+        run: |
+          file=$(curl -fsSL https://developer.garmin.com/downloads/connect-iq/sdks/sdks.json \
+            | jq -r --arg v "$SDK_VERSION" '.[] | select(.version == $v) | .linux')
+          [ -n "$file" ] && [ "$file" != "null" ] || { echo "::error::SDK $SDK_VERSION is not in Garmin's list."; exit 1; }
+          curl -fsSL -o "$RUNNER_TEMP/sdk.zip" "https://developer.garmin.com/downloads/connect-iq/sdks/$file"
+          unzip -q "$RUNNER_TEMP/sdk.zip" -d "$RUNNER_TEMP/ciq-sdk"
+          echo "$RUNNER_TEMP/ciq-sdk/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch the device profiles
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.CIQ_DEVICES_REPO || 'andre5542/garmin-devices' }}
+          token: ${{ secrets.CIQ_DEVICES_TOKEN }}
+          path: .devices
+
+      - name: Install the device profiles
+        run: |
+          mkdir -p ~/.Garmin/ConnectIQ
+          cp -r .devices/Devices ~/.Garmin/ConnectIQ/
+          rm -rf .devices
+
+      - name: Build and sign
+        env:
+          KEY: ${{ secrets.CIQ_DEVELOPER_KEY_B64 }}
+        run: |
+          key="$RUNNER_TEMP/developer_key.der"
+          printf '%s' "$KEY" | base64 -d > "$key"
+          trap 'rm -f "$key"' EXIT
+          mkdir -p out
+          monkeyc -f store.jungle -e -r -w -o out/watch-app.iq -y "$key"
+          monkeyc -f store.jungle -d fr255m -r -w -o out/watch-app-fr255m.prg -y "$key"
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: watch-app-${{ github.ref_name }}
+          path: |
+            out/watch-app.iq
+            out/watch-app-fr255m.prg
+
+      - name: Attach to a pre-release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/watch-app.iq out/watch-app-fr255m.prg \
+            --prerelease --title "Watch app $GITHUB_REF_NAME" --notes-file store/whats-new.txt

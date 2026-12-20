@@ -1,0 +1,130 @@
+<!-- Store build only (store.jungle uses this file instead of
+     resources/strings/strings.xml). A copy of that file with the store name and
+     "server" wording: keep the two in step when strings change. -->
+<strings>
+    <string id="AppName">StoryShelf alpha</string>
+
+    <!-- status / flow messages -->
+    <string id="loading">Loading...</string>
+    <string id="pickLibrary">Choose Library</string>
+    <string id="pickBook">Choose Book</string>
+    <string id="chooseSpeed">Choose speed</string>
+    <string id="downloaded">Downloaded</string>
+    <string id="queued">Queued</string>
+    <string id="deleting">Removing</string>
+    <string id="downloadsFull">Downloads full.\nDelete a book first.</string>
+    <string id="errTooManyFiles">This book has\ntoo many files</string>
+    <string id="clearQueue">Clear queue</string>
+    <string id="queueCleared">Queue cleared</string>
+    <string id="deleteAllDownloads">Delete all downloads</string>
+    <string id="confirmDeleteAll">Delete ALL downloads?</string>
+    <string id="playDownloaded">Play downloaded</string>
+    <string id="resume">Resume</string>
+    <string id="playFromStart">Play from start</string>
+    <string id="playFromDownloadedStart">Play downloaded start</string>
+    <string id="deleteBook">Delete from watch</string>
+    <string id="syncNow">Sync now</string>
+    <string id="syncing">Syncing...</string>
+    <string id="synced">synced</string>
+    <string id="lastSyncError">Last sync failed</string>
+    <string id="lastSync">Last sync</string>
+    <string id="nothingToDownload">No unlistened audio\nto sync</string>
+    <string id="alreadyDownloaded">Already downloaded.\nSee "Downloaded".</string>
+
+    <!-- errors -->
+    <string id="errPhone">No phone connection.\nOpen Garmin Connect\non your phone.</string>
+    <string id="errServer">Server not responding.\nCheck it's running.</string>
+    <string id="errLibraries">Could not load libraries</string>
+    <string id="errItems">Could not load books</string>
+    <string id="errDetail">Could not load book</string>
+    <string id="errNoAudio">No audio in this book</string>
+    <string id="errNotWatchShelf">Not a watch API URL.\nUse your Storyteller+\naddress + /api/watch.</string>
+
+    <!-- settings labels (shown in Garmin Connect Mobile / Express) -->
+    <string id="settingServerUrl">Server URL</string>
+    <string id="settingServerUrlPrompt">https://watchshelf.example.com</string>
+    <string id="settingApiKey">Sign-in token (optional)</string>
+    <string id="settingApiKeyPrompt">Leave empty and log in on the watch</string>
+    <string id="browseLibrary">Browse library</string>
+    <string id="logIn">Log in</string>
+    <string id="logOut">Log out</string>
+    <string id="loggingIn">Logging in...</string>
+    <string id="loginFailed">Login failed</string>
+    <string id="fieldServer">Server URL</string>
+    <string id="fieldUser">Username</string>
+    <string id="fieldPass">Password</string>
+
+    <!-- on-watch character wheel, used where WatchUi.TextPicker is absent
+         (vivoactive4/4s, venu/venud) - see source/TextEntry.mc -->
+    <!-- first-run setup chooser (see source/Setup.mc) -->
+    <string id="setupTitle">Set up</string>
+    <string id="setupOnPhone">Use phone (faster)</string>
+    <string id="setupOnWatch">Type on watch</string>
+    <string id="setupPhoneHelp">On your phone:\nGarmin Connect\n> StoryShelf alpha\n> Settings\n\nStore installs only</string>
+
+    <!-- per-book playback speed, chosen AFTER download (see BookStore variants) -->
+    <string id="playbackSpeed">Playback speed</string>
+    <string id="speedCurrent">playing</string>
+    <string id="speedReady">on watch</string>
+    <string id="speedSwitched">Speed changed</string>
+    <string id="confirmSpeedFetch">Not on watch.\nDownload at this speed?</string>
+    <!-- issue #101: $1$ MB needed, $2$ MB left of the watch's music limit.
+         Two short lines: a Forerunner 255S Confirmation shows only two and
+         cuts anything past ~16 characters. Confirm downloads what fits. -->
+    <string id="confirmNoRoom">Needs ~$1$ MB.\n$2$ MB left.</string>
+
+    <!-- sleep timer (issue #77), see SleepTimer.mc -->
+    <string id="sleepTimer">Sleep timer</string>
+    <string id="sleepOff">Off</string>
+    <string id="sleepCurrent">current</string>
+    <string id="sleep5">5 minutes</string>
+    <string id="sleep15">15 minutes</string>
+    <string id="sleep20">20 minutes</string>
+    <string id="sleep30">30 minutes</string>
+    <string id="sleep45">45 minutes</string>
+    <string id="sleep60">60 minutes</string>
+    <string id="sleep90">90 minutes</string>
+    <string id="sleep120">2 hours</string>
+
+    <!-- progress-conflict diagnostic (issue #61); only shown if it ever fires -->
+    <string id="progressConflicts">Progress conflicts</string>
+
+    <!-- optional reverse-proxy auth header (see source/ProxyHeader.mc) -->
+    <string id="proxyHeader">Proxy header</string>
+    <string id="proxyNotSet">Not set</string>
+    <string id="proxyFieldName">Header name\n(empty = off)</string>
+    <string id="proxyFieldValue">Header secret</string>
+    <string id="proxySaved">Proxy header saved</string>
+    <string id="settingProxyHeader">Proxy auth header name</string>
+    <string id="settingProxyHeaderPrompt">e.g. X-Client-Authentication</string>
+    <string id="settingProxySecret">Proxy auth header secret</string>
+    <string id="settingProxySecretPrompt">Shared secret your proxy checks</string>
+
+    <string id="kbDone">DONE</string>
+    <string id="kbDelete">DEL</string>
+    <string id="allBooks">All books</string>
+    <string id="continueListening">Continue listening</string>
+    <string id="byAuthor">By author</string>
+    <string id="bySeries">By series</string>
+    <string id="byCollection">By collection</string>
+    <string id="errNone">None found</string>
+    <string id="madeInAustralia">Made in Australia</string>
+    <!-- Automatic podcast downloads are opt-in per show. -->
+    <string id="podcastDownloads">Podcast downloads</string>
+    <string id="podcastAddShow">Add a show</string>
+    <string id="podcastShows">Shows</string>
+    <string id="podcastEpisodes">Episodes</string>
+    <string id="podcastAutomatic">Automatic downloads</string>
+    <string id="podcastOn">On</string>
+    <string id="podcastKeepLatest">Keep latest unfinished</string>
+    <string id="podcastUnfinished">unfinished episodes</string>
+    <string id="podcastDownloadSpeed">Download speed</string>
+    <string id="podcastOrder">Download order</string>
+    <string id="podcastNewest">Newest first</string>
+    <string id="podcastOldest">Oldest first</string>
+    <string id="podcastRemoveFinished">Remove finished downloads</string>
+    <string id="podcastKeepOnWatch">Keep on watch</string>
+    <string id="podcastKept">Kept on watch</string>
+    <string id="podcastShowLimit">Limit of 10 shows.\nTurn off another first.</string>
+    <string id="podcastUpdateSidecar">Update sidecar</string>
+</strings>
