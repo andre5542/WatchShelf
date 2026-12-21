@@ -3,7 +3,11 @@
 The store app is a public listing published from its own Garmin developer
 account. It has its own app id (`store/manifest.xml`, built with
 `store.jungle`), so it never collides with the upstream WatchShelf store app
-or a cable-installed copy.
+or a cable-installed copy. An app id belongs to the Garmin account that first
+uploads it, so publishing from another account needs a new id: generate one
+(`python3 -c "import uuid;print(uuid.uuid4().hex)"`), put it in
+`store/manifest.xml` and bump `store/version.txt`. The id changed in 0.3.0
+for this reason.
 
 ## One-time setup (owner)
 
