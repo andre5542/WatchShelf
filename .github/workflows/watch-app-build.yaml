@@ -1,8 +1,11 @@
 name: Watch app build
 
 # Builds the store package (.iq) and a cable copy (.prg) for the Forerunner
-# 255 Music, signed with the owner's developer key. Run it by hand, or push a
-# tag like watch-v0.1.0 to also attach both files to a GitHub pre-release.
+# 255 Music, signed with the owner's developer key. Every merge to main that
+# touches the watch app publishes both files on the pre-release named after
+# store/version.txt (watch-v<version>): it creates the release the first time
+# and replaces its files while the version stays the same. A watch-v* tag
+# pushed by hand does the same for that tag.
 # Uploading to the Connect IQ Store stays a manual dashboard step: Garmin has
 # no upload API. See docs/store-release.md.
 #
@@ -14,7 +17,16 @@ name: Watch app build
 on:
   workflow_dispatch:
   push:
+    branches: [ main ]
     tags: [ "watch-v*" ]
+    paths:
+      - "source/**"
+      - "resources/**"
+      - "store/**"
+      - "store.jungle"
+      - "scripts/device-profile.sh"
+      - "manifest.xml"
+      - ".github/workflows/watch-app-build.yaml"
   # Pull requests that touch the watch app or this workflow get a test build
   # (artifact only, no release). Fork PRs get no secrets, so they skip it.
   pull_request:
@@ -89,16 +101,24 @@ jobs:
             out/watch-app.iq
             out/watch-app-fr255m.prg
 
-      - name: Attach to a pre-release
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Publish on the pre-release
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Re-running a tag, or a release made by hand first, must not fail:
-          # replace the files on the existing release instead.
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" out/watch-app.iq out/watch-app-fr255m.prg --clobber
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag="$GITHUB_REF_NAME"
           else
-            gh release create "$GITHUB_REF_NAME" out/watch-app.iq out/watch-app-fr255m.prg \
-              --prerelease --title "Watch app $GITHUB_REF_NAME" --notes-file store/whats-new.txt
+            version=$(tr -d '[:space:]' < store/version.txt)
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::store/version.txt must hold a version like 0.1.0."; exit 1; }
+            tag="watch-v$version"
           fi
+          # Same version again, or a release made by hand first: replace the
+          # files instead of failing.
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" out/watch-app.iq out/watch-app-fr255m.prg --clobber
+          else
+            gh release create "$tag" out/watch-app.iq out/watch-app-fr255m.prg --target "$GITHUB_SHA" \
+              --prerelease --title "Watch app $tag" --notes-file store/whats-new.txt
+          fi
+          echo "Published on https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag"
