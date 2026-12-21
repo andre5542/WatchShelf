@@ -60,3 +60,25 @@ function phoneSettingsAloneFullyConfigure(logger) {
     logger.debug("phone settings alone configure the app; on-watch login wins over them");
     return true;
 }
+
+// Sign-in with a device code: with nothing saved, both sign-in screens start
+// from the build's default server, and the code screen drops the scheme from
+// the address it shows so it fits a round screen.
+(:test)
+function codeSignInStartsFromTheDefaultServer(logger) {
+    var srv = Application.Storage.getValue(Store.SERVER);
+    var tok = Application.Storage.getValue(Store.TOKEN);
+    AbsApi.logout();
+    Application.Properties.setValue(Settings.SERVER_URL, "");
+    var code = new CodeLoginView();
+    Test.assertEqual(code.server(), AbsApi.defaultServer());
+    Test.assertEqual(new LoginView().creds().server, AbsApi.defaultServer());
+    Test.assertEqual(code.shortUrl("http://storyteller.local:8001/device"),
+        "storyteller.local:8001/device");
+    Test.assertEqual(code.shortUrl("example.com/device"), "example.com/device");
+    Test.assertEqual(code.shortUrl(null), "");
+    logger.debug("code sign-in uses the default server: " + code.server());
+    if (srv != null) { Application.Storage.setValue(Store.SERVER, srv); }
+    if (tok != null) { Application.Storage.setValue(Store.TOKEN, tok); }
+    return true;
+}

@@ -32,7 +32,13 @@ module Setup {
 class SetupMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({ :title => WatchUi.loadResource(Rez.Strings.setupTitle) });
-        // Phone first: it is the one that costs nothing, and a user who can use
+        // A device code costs nothing to type, so it comes first where the
+        // build offers it (the Storyteller build).
+        if (Login.hasCodeSignIn()) {
+            addItem(new WatchUi.MenuItem(WatchUi.loadResource(Rez.Strings.setupCode),
+                null, "code", null));
+        }
+        // Phone next: it is the one that costs nothing, and a user who can use
         // it should see it before committing to the wheel.
         addItem(new WatchUi.MenuItem(WatchUi.loadResource(Rez.Strings.setupOnPhone),
             null, "phone", null));
@@ -48,6 +54,10 @@ class SetupMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item) {
         var id = item.getId();
+        if ((id instanceof Toybox.Lang.String) && id.equals("code")) {
+            Login.startCode();
+            return;
+        }
         if ((id instanceof Toybox.Lang.String) && id.equals("phone")) {
             WatchUi.pushView(new ErrorView(WatchUi.loadResource(Rez.Strings.setupPhoneHelp)),
                 new ErrorViewDelegate(), WatchUi.SLIDE_LEFT);

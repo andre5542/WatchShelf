@@ -8,6 +8,15 @@ once its watch API is merged) you skip the helper: on the watch, enter your
 Storyteller HTTPS address followed by `/api/watch`, for example
 `https://storyteller.yourdomain.com/api/watch`, and go to step 3.
 
+The store build (StoryShelf alpha) also signs in with a code, so nothing is
+typed on the watch: pick **Sign in with code**, open the address the watch
+shows (your server's `/device` page) on your phone, sign in to Storyteller
+there and enter the code. It starts from
+`http://storyteller.local:8001/api/watch`; if the watch can't reach that,
+press Start on the error to type your own address. A real watch needs an
+HTTPS address with a valid certificate (see step 2), so the default mainly
+suits the simulator.
+
 ## 1. Run the helper next to Storyteller (Docker)
 
 On the machine that runs Storyteller:

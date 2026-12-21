@@ -28,7 +28,24 @@ module Login {
     function start() {
         // Login replaces the screen that requested it. Keeping that stale
         // loading/error screen underneath made Browse require an extra Back.
+        if (hasCodeSignIn()) {
+            startCode();
+            return;
+        }
+        startTyping();
+    }
+    function startTyping() {
         WatchUi.switchToView(new LoginView(), new LibraryViewDelegate(), WatchUi.SLIDE_LEFT);
+    }
+    function startCode() {
+        var view = new CodeLoginView();
+        WatchUi.switchToView(view, new CodeLoginDelegate(view), WatchUi.SLIDE_LEFT);
+    }
+    // Only the Storyteller build offers sign-in with a code: its strings give
+    // the menu entry a name, the Audiobookshelf build leaves it empty.
+    function hasCodeSignIn() {
+        var label = WatchUi.loadResource(Rez.Strings.setupCode);
+        return (label != null) && (label.length() > 0);
     }
     // ABS reported our session dead (401). Drop the stale token (keep the server
     // URL) and restart login, so a data screen recovers cleanly instead of
@@ -51,7 +68,7 @@ class LoginView extends WatchUi.View {
         mState = 0;
         mCreds = new LoginCreds();
         var s = AbsApi.serverUrl();
-        mCreds.server = (s == null) ? "https://" : s;
+        mCreds.server = (s == null) ? AbsApi.defaultServer() : s;
         mMessage = "";
         mTimer = null;
     }
@@ -143,5 +160,182 @@ class LoginView extends WatchUi.View {
             mMessage = Errors.message(Rez.Strings.loginFailed, code);
             WatchUi.requestUpdate();
         }
+    }
+}
+
+// Sign-in with a device code: nothing to type on the watch. It asks the server
+// for a code, shows it with the address of the server's /device page, and
+// polls every few seconds until the reader approves it there (signed in on
+// their phone). A server that doesn't offer codes, or can't be reached, leaves
+// an error on screen; Start then opens the typed sign-in, which also lets the
+// reader change the server address.
+class CodeLoginView extends WatchUi.View {
+    private var mServer;
+    private var mDeviceCode;
+    private var mCode;
+    private var mUrl;
+    private var mMessage;
+    private var mTimer;
+    private var mBusy;
+    private var mDone;
+
+    function initialize() {
+        View.initialize();
+        var s = AbsApi.serverUrl();
+        mServer = (s == null) ? AbsApi.defaultServer() : s;
+        mDeviceCode = null;
+        mCode = null;
+        mUrl = null;
+        mMessage = WatchUi.loadResource(Rez.Strings.codeGetting);
+        mTimer = null;
+        mBusy = false;
+        mDone = false;
+    }
+
+    function onShow() {
+        if (mDone || (mTimer != null)) { return; }
+        if (mDeviceCode == null) {
+            requestCode();
+        } else {
+            startPolling(5);
+        }
+    }
+
+    function onHide() { stopTimer(); }
+
+    function requestCode() {
+        mBusy = true;
+        AbsApi.deviceStart(mServer, method(:onStart));
+    }
+
+    function onStart(code, data) {
+        mBusy = false;
+        if ((code == 200) && (data != null) && (data["deviceCode"] != null)
+                && (data["code"] != null)) {
+            mDeviceCode = data["deviceCode"];
+            mCode = data["code"];
+            mUrl = shortUrl(data["url"]);
+            mMessage = null;
+            WatchUi.requestUpdate();
+            var interval = data["interval"];
+            startPolling((interval == null) ? 5 : interval);
+        } else {
+            fail(Rez.Strings.codeUnavailable, code);
+        }
+    }
+
+    function startPolling(seconds) {
+        stopTimer();
+        if (seconds < 2) { seconds = 2; }
+        mTimer = new Timer.Timer();
+        mTimer.start(method(:poll), seconds * 1000, true);
+    }
+
+    function poll() {
+        if (mBusy || (mDeviceCode == null)) { return; }
+        mBusy = true;
+        AbsApi.deviceToken(mServer, mDeviceCode, method(:onToken));
+    }
+
+    function onToken(code, data) {
+        mBusy = false;
+        if (mDone) { return; }
+        var status = (data != null) ? data["status"] : null;
+        if ((code == 200) && "approved".equals(status) && (data["user"] != null)
+                && (data["user"]["token"] != null)) {
+            mDone = true;
+            stopTimer();
+            AbsApi.saveLogin(mServer, data["user"]["token"]);
+            WatchUi.switchToView(new LibraryView(), new LibraryViewDelegate(), WatchUi.SLIDE_LEFT);
+            return;
+        }
+        if ((code == 200) && "pending".equals(status)) { return; }
+        if ((code == 200) && "expired".equals(status)) {
+            // Codes last 15 minutes: quietly get a fresh one.
+            stopTimer();
+            mDeviceCode = null;
+            mCode = null;
+            mMessage = WatchUi.loadResource(Rez.Strings.codeGetting);
+            WatchUi.requestUpdate();
+            requestCode();
+            return;
+        }
+        if ((code == 200) && "denied".equals(status)) {
+            fail(Rez.Strings.codeDenied, code);
+            return;
+        }
+        // A dropped connection between polls is common through the phone:
+        // keep polling rather than give up on the first miss.
+    }
+
+    function fail(rezId, code) {
+        stopTimer();
+        mDeviceCode = null;
+        mCode = null;
+        mMessage = Errors.message(rezId, code);
+        WatchUi.requestUpdate();
+    }
+
+    // True once the code screen has given up, so Start can offer typing.
+    function failed() { return (mMessage != null) && !mBusy && (mDeviceCode == null); }
+
+    function stopTimer() {
+        if (mTimer != null) { mTimer.stop(); mTimer = null; }
+    }
+
+    // "http://storyteller.local:8001/device" -> "storyteller.local:8001/device":
+    // the scheme only costs width on a round screen.
+    function shortUrl(url) {
+        if (url == null) { return ""; }
+        var i = url.find("://");
+        return (i == null) ? url : url.substring(i + 3, url.length());
+    }
+
+    function onUpdate(dc) {
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+        dc.clear();
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        if (mCode == null) {
+            dc.drawText(w / 2, h / 2, Graphics.FONT_SMALL, mMessage,
+                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            return;
+        }
+        var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        dc.drawText(w / 2, h * 22 / 100, Graphics.FONT_XTINY,
+            WatchUi.loadResource(Rez.Strings.codeOpen), just);
+        dc.drawText(w / 2, h * 36 / 100, Graphics.FONT_XTINY, mUrl, just);
+        dc.drawText(w / 2, h * 50 / 100, Graphics.FONT_XTINY,
+            WatchUi.loadResource(Rez.Strings.codeEnter), just);
+        dc.drawText(w / 2, h * 66 / 100, Graphics.FONT_MEDIUM, mCode, just);
+    }
+
+    // Read-only test seams - see ContentIterator for why these exist.
+    function server() { return mServer; }
+    function code() { return mCode; }
+    function url() { return mUrl; }
+}
+
+class CodeLoginDelegate extends WatchUi.BehaviorDelegate {
+    private var mView;
+
+    function initialize(view) {
+        BehaviorDelegate.initialize();
+        mView = view;
+    }
+
+    // After an error, Start opens the typed sign-in (server address first).
+    function onSelect() {
+        if (mView.failed()) {
+            Login.startTyping();
+            return true;
+        }
+        return false;
+    }
+
+    function onBack() {
+        WatchUi.popView(WatchUi.SLIDE_RIGHT);
+        return true;
     }
 }

@@ -3,6 +3,7 @@ using Toybox.Communications;
 using Toybox.Lang;
 using Toybox.Media;
 using Toybox.System;
+using Toybox.WatchUi;
 
 // WatchShelf HTTP client. The watch talks ONLY to the sidecar: the server URL the
 // user logs in with IS the sidecar's public URL (any HTTPS endpoint - a subdomain
@@ -266,6 +267,27 @@ module AbsApi {
             { "username" => username, "password" => password },
             postOptions(),
             cb);
+    }
+    // Sign-in with a device code (a Storyteller+ server only): the watch shows
+    // a short code, the reader approves it on the server's /device page from
+    // their phone, and the watch polls until it gets a token. A server
+    // without these routes answers 404 and the watch falls back to typing.
+    function deviceStart(server, cb) {
+        Communications.makeWebRequest(
+            _noSlash(server) + "/device/start", {}, postOptions(), cb);
+    }
+    function deviceToken(server, deviceCode, cb) {
+        Communications.makeWebRequest(
+            _noSlash(server) + "/device/token",
+            { "deviceCode" => deviceCode },
+            postOptions(),
+            cb);
+    }
+    // The server the sign-in screens start from when none is saved yet. Each
+    // build sets it in its strings: storyteller.local for the Storyteller
+    // build, a bare https:// to type over for the Audiobookshelf one.
+    function defaultServer() {
+        return WatchUi.loadResource(Rez.Strings.defaultServer);
     }
     function saveLogin(server, token) {
         Application.Storage.setValue(Store.SERVER, _noSlash(server));

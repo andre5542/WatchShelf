@@ -53,6 +53,14 @@
 
     <!-- on-watch character wheel, used where WatchUi.TextPicker is absent
          (vivoactive4/4s, venu/venud) - see source/TextEntry.mc -->
+    <!-- sign-in with a device code (CodeLoginView in source/Login.mc) -->
+    <string id="defaultServer">https://</string>
+    <string id="setupCode"></string>
+    <string id="codeGetting">Getting a code...</string>
+    <string id="codeOpen">On your phone, open</string>
+    <string id="codeEnter">and enter</string>
+    <string id="codeUnavailable">No sign-in code.\nStart: type the\nserver address</string>
+    <string id="codeDenied">Sign-in refused.\nStart: type the\nserver address</string>
     <!-- first-run setup chooser (see source/Setup.mc) -->
     <string id="setupTitle">Set up</string>
     <string id="setupOnPhone">Use phone (faster)</string>
