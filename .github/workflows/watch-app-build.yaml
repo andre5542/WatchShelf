@@ -8,9 +8,9 @@ name: Watch app build
 #
 # Needs, once:
 # - secret CIQ_DEVELOPER_KEY_B64: base64 of developer_key.der
-# - secret CIQ_DEVICES_TOKEN: read-only token for the private repo with the
-#   Garmin device profiles (Devices/fr255m/...)
-# - optional variable CIQ_DEVICES_REPO (default andre5542/garmin-devices)
+# - secret CIQ_FR255M_COMPILER_JSON_B64: base64 of the Forerunner 255 Music
+#   device profile (Devices/fr255m/compiler.json from Garmin's SDK Manager),
+#   the only device file the compiler needs. It stays out of this public repo.
 
 on:
   workflow_dispatch:
@@ -48,10 +48,10 @@ jobs:
       - name: Check the secrets are set
         env:
           KEY: ${{ secrets.CIQ_DEVELOPER_KEY_B64 }}
-          DEVICES_TOKEN: ${{ secrets.CIQ_DEVICES_TOKEN }}
+          DEVICE: ${{ secrets.CIQ_FR255M_COMPILER_JSON_B64 }}
         run: |
           [ -n "$KEY" ] || { echo "::error::Add the CIQ_DEVELOPER_KEY_B64 secret (base64 of developer_key.der)."; exit 1; }
-          [ -n "$DEVICES_TOKEN" ] || { echo "::error::Add the CIQ_DEVICES_TOKEN secret (read access to the device profiles repo)."; exit 1; }
+          [ -n "$DEVICE" ] || { echo "::error::Add the CIQ_FR255M_COMPILER_JSON_B64 secret (base64 of Devices/fr255m/compiler.json)."; exit 1; }
 
       - uses: actions/setup-java@v4
         with:
@@ -67,18 +67,14 @@ jobs:
           unzip -q "$RUNNER_TEMP/sdk.zip" -d "$RUNNER_TEMP/ciq-sdk"
           echo "$RUNNER_TEMP/ciq-sdk/bin" >> "$GITHUB_PATH"
 
-      - name: Fetch the device profiles
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ vars.CIQ_DEVICES_REPO || 'andre5542/garmin-devices' }}
-          token: ${{ secrets.CIQ_DEVICES_TOKEN }}
-          path: .devices
-
-      - name: Install the device profiles
+      - name: Install the device profile
+        env:
+          DEVICE: ${{ secrets.CIQ_FR255M_COMPILER_JSON_B64 }}
         run: |
-          mkdir -p ~/.Garmin/ConnectIQ
-          cp -r .devices/Devices ~/.Garmin/ConnectIQ/
-          rm -rf .devices
+          mkdir -p ~/.Garmin/ConnectIQ/Devices/fr255m
+          printf '%s' "$DEVICE" | base64 -d > ~/.Garmin/ConnectIQ/Devices/fr255m/compiler.json
+          jq -e .deviceId ~/.Garmin/ConnectIQ/Devices/fr255m/compiler.json > /dev/null \
+            || { echo "::error::CIQ_FR255M_COMPILER_JSON_B64 is not a base64 compiler.json."; exit 1; }
 
       - name: Build and sign
         env:
