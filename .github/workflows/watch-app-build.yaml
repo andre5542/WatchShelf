@@ -94,5 +94,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" out/watch-app.iq out/watch-app-fr255m.prg \
-            --prerelease --title "Watch app $GITHUB_REF_NAME" --notes-file store/whats-new.txt
+          # Re-running a tag, or a release made by hand first, must not fail:
+          # replace the files on the existing release instead.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" out/watch-app.iq out/watch-app-fr255m.prg --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" out/watch-app.iq out/watch-app-fr255m.prg \
+              --prerelease --title "Watch app $GITHUB_REF_NAME" --notes-file store/whats-new.txt
+          fi
