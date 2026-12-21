@@ -12,9 +12,17 @@ jq '{
   displayName: .name,
   deviceFamily: "\(.screen.shape)-\(.screen.width)x\(.screen.height)",
   resolution: { width: .screen.width, height: .screen.height },
+  pixelFormat: .screen.colors,
   bitsPerPixel: .screen.bitsPerPixel,
+  orientation: 0,
   launcherIcon: { width: .launcherIconSize, height: .launcherIconSize },
   appTypes: [ { type: "audioContentProvider", memoryLimit: .audioAppMemoryBytes } ],
-  partNumbers: [ { number: .partNumber, connectIQVersion: .connectIQVersion } ]
+  worldWidePartNumber: .partNumber,
+  partNumbers: [ {
+    number: .partNumber,
+    connectIQVersion: .connectIQVersion,
+    firmwareVersion: .minFirmware,
+    languages: [ .languages[] | { code: ., fontSet: "ww" } ]
+  } ]
 }' "$src" > "$dir/compiler.json"
 echo "Wrote the $id device profile."
