@@ -19,12 +19,12 @@ or a cable-installed copy.
 3. **Key as a GitHub secret**: in this repo, Settings > Secrets and variables
    > Actions > New repository secret, name `CIQ_DEVELOPER_KEY_B64`, value the
    output of `base64 -w0 developer_key.der`.
-4. **Device profiles**: a private repo (default `andre5542/garmin-devices`)
-   holding `Devices/fr255m/` copied from
-   `%APPDATA%\Garmin\ConnectIQ\Devices\fr255m` (SDK Manager downloads it after
-   a Garmin sign-in). Garmin's device files stay out of this public repo.
-5. **Device profiles token**: a fine-grained GitHub token with read access to
-   only that repo's contents, saved here as the secret `CIQ_DEVICES_TOKEN`.
+4. **Device profile**: nothing to add. The build writes the profile the
+   compiler needs from `store/devices/fr255m.json` (screen, memory limit,
+   part number and Connect IQ version, from Garmin's public Device Reference)
+   with `scripts/device-profile.sh`. To support another watch, add its own
+   `store/devices/<id>.json`, run the script for it in the workflow and list
+   the product in `store/manifest.xml`.
 
 ## Each release
 

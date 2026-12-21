@@ -8,14 +8,24 @@ name: Watch app build
 #
 # Needs, once:
 # - secret CIQ_DEVELOPER_KEY_B64: base64 of developer_key.der
-# - secret CIQ_DEVICES_TOKEN: read-only token for the private repo with the
-#   Garmin device profiles (Devices/fr255m/...)
-# - optional variable CIQ_DEVICES_REPO (default andre5542/garmin-devices)
+# The device profile comes from store/devices/fr255m.json, written by
+# scripts/device-profile.sh at build time.
 
 on:
   workflow_dispatch:
   push:
     tags: [ "watch-v*" ]
+  # Pull requests that touch the watch app or this workflow get a test build
+  # (artifact only, no release). Fork PRs get no secrets, so they skip it.
+  pull_request:
+    paths:
+      - "source/**"
+      - "resources/**"
+      - "store/**"
+      - "store.jungle"
+      - "scripts/device-profile.sh"
+      - "manifest.xml"
+      - ".github/workflows/watch-app-build.yaml"
 
 permissions:
   contents: write
@@ -29,18 +39,17 @@ env:
 
 jobs:
   build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check the secrets are set
+      - name: Check the signing key secret is set
         env:
           KEY: ${{ secrets.CIQ_DEVELOPER_KEY_B64 }}
-          DEVICES_TOKEN: ${{ secrets.CIQ_DEVICES_TOKEN }}
         run: |
           [ -n "$KEY" ] || { echo "::error::Add the CIQ_DEVELOPER_KEY_B64 secret (base64 of developer_key.der)."; exit 1; }
-          [ -n "$DEVICES_TOKEN" ] || { echo "::error::Add the CIQ_DEVICES_TOKEN secret (read access to the device profiles repo)."; exit 1; }
 
       - uses: actions/setup-java@v4
         with:
@@ -56,18 +65,10 @@ jobs:
           unzip -q "$RUNNER_TEMP/sdk.zip" -d "$RUNNER_TEMP/ciq-sdk"
           echo "$RUNNER_TEMP/ciq-sdk/bin" >> "$GITHUB_PATH"
 
-      - name: Fetch the device profiles
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ vars.CIQ_DEVICES_REPO || 'andre5542/garmin-devices' }}
-          token: ${{ secrets.CIQ_DEVICES_TOKEN }}
-          path: .devices
-
-      - name: Install the device profiles
-        run: |
-          mkdir -p ~/.Garmin/ConnectIQ
-          cp -r .devices/Devices ~/.Garmin/ConnectIQ/
-          rm -rf .devices
+      - name: Write the device profile
+        # From our own store/devices/fr255m.json (public device facts), so the
+        # build needs no files from Garmin's SDK Manager.
+        run: scripts/device-profile.sh store/devices/fr255m.json
 
       - name: Build and sign
         env:
@@ -83,7 +84,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: watch-app-${{ github.ref_name }}
+          name: watch-app-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref_name }}
           path: |
             out/watch-app.iq
             out/watch-app-fr255m.prg
