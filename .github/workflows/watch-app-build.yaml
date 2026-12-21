@@ -16,6 +16,16 @@ on:
   workflow_dispatch:
   push:
     tags: [ "watch-v*" ]
+  # Pull requests that touch the watch app or this workflow get a test build
+  # (artifact only, no release). Fork PRs get no secrets, so they skip it.
+  pull_request:
+    paths:
+      - "source/**"
+      - "resources/**"
+      - "store/**"
+      - "store.jungle"
+      - "manifest.xml"
+      - ".github/workflows/watch-app-build.yaml"
 
 permissions:
   contents: write
@@ -29,6 +39,7 @@ env:
 
 jobs:
   build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
