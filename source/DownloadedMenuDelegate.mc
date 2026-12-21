@@ -78,7 +78,7 @@ class DownloadedMenuDelegate extends WatchUi.Menu2InputDelegate {
         // stale pre-logout menu - matches how LoginView.onLogin returns on success).
         if ((id instanceof Toybox.Lang.String) && id.equals("logout")) {
             AbsApi.logout();
-            WatchUi.switchToView(new LoginView(), new LibraryViewDelegate(), WatchUi.SLIDE_LEFT);
+            Login.start();
             return;
         }
 

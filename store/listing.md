@@ -25,8 +25,10 @@ the web reader.
 - Browse continue listening, all books, or by author, series or collection.
 - Downloads start at your current position, in small parts.
 - Playback speed from 1x to 2x.
-- Sign in on the watch with your Storyteller username and password. The
-  password goes only to your own server and isn't stored on the watch.
+- Sign in with a code: the watch shows a short code that you approve on your
+  Storyteller server from your phone, so nothing is typed on the watch. You
+  can also sign in with your Storyteller username and password, which go only
+  to your own server and aren't stored on the watch.
 
 What you need:
 - A server running Storyteller+ (github.com/andre5542/storyteller), reachable
