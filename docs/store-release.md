@@ -30,7 +30,10 @@ or a cable-installed copy.
 
 1. Bump `store/whats-new.txt`, then push a tag such as `watch-v0.1.0`. The
    **Watch app build** workflow builds and signs `watch-app.iq` and
-   `watch-app-fr255m.prg` and attaches them to a pre-release.
+   `watch-app-fr255m.prg` and attaches them to a pre-release. If that
+   release already exists (made by hand, or a re-run), the files on it are
+   replaced. The files can then be downloaded from the release page with no
+   GitHub sign-in.
 2. Upload `watch-app.iq` in the developer dashboard (Garmin has no upload
    API): new app the first time, "Upload new version" after that, with the
    version number and the notes from `store/whats-new.txt`. The first upload
