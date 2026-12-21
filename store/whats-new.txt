@@ -1,1 +1,1 @@
-Untested alpha, for servers running Storyteller+ (a fork of Storyteller) only. New: sign in with a code shown on the watch and approved on your server from your phone, so nothing is typed on the watch. The server address starts at storyteller.local, port 8001.
+Untested alpha, for servers running Storyteller+ (a fork of Storyteller) only. Sign in with a code shown on the watch and approved on your server from your phone, so nothing is typed on the watch. The server address starts at storyteller.local, port 8001.

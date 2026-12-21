@@ -3,7 +3,7 @@
      upstream WatchShelf store app. Products: only watches tested so far.
      Keep everything else in step with ../manifest.xml. -->
 <iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
-    <iq:application entry="WatchShelfApp" id="a1bcf0f6a6084065b059d767594e718b" launcherIcon="@Drawables.launcher" minSdkVersion="3.1.0" name="@Strings.AppName" type="audio-content-provider-app">
+    <iq:application entry="WatchShelfApp" id="a040dde8bb294f05b5cd8cabb613e745" launcherIcon="@Drawables.launcher" minSdkVersion="3.1.0" name="@Strings.AppName" type="audio-content-provider-app">
         <iq:products>
             <iq:product id="fr255m"/>
         </iq:products>
