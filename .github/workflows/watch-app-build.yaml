@@ -84,7 +84,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: watch-app-${{ github.ref_name }}
+          name: watch-app-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref_name }}
           path: |
             out/watch-app.iq
             out/watch-app-fr255m.prg
