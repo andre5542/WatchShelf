@@ -19,11 +19,12 @@ or a cable-installed copy.
 3. **Key as a GitHub secret**: in this repo, Settings > Secrets and variables
    > Actions > New repository secret, name `CIQ_DEVELOPER_KEY_B64`, value the
    output of `base64 -w0 developer_key.der`.
-4. **Device profile**: the compiler only needs the Forerunner 255 Music's
-   `compiler.json` (from `%APPDATA%\Garmin\ConnectIQ\Devices\fr255m\` after
-   Garmin's SDK Manager downloads it). Save its base64
-   (`base64 -w0 compiler.json`) as the secret `CIQ_FR255M_COMPILER_JSON_B64`.
-   Garmin's device files stay out of this public repo.
+4. **Device profile**: nothing to add. The build writes the profile the
+   compiler needs from `store/devices/fr255m.json` (screen, memory limit,
+   part number and Connect IQ version, from Garmin's public Device Reference)
+   with `scripts/device-profile.sh`. To support another watch, add its own
+   `store/devices/<id>.json`, run the script for it in the workflow and list
+   the product in `store/manifest.xml`.
 
 ## Each release
 

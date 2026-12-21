@@ -8,9 +8,8 @@ name: Watch app build
 #
 # Needs, once:
 # - secret CIQ_DEVELOPER_KEY_B64: base64 of developer_key.der
-# - secret CIQ_FR255M_COMPILER_JSON_B64: base64 of the Forerunner 255 Music
-#   device profile (Devices/fr255m/compiler.json from Garmin's SDK Manager),
-#   the only device file the compiler needs. It stays out of this public repo.
+# The device profile comes from store/devices/fr255m.json, written by
+# scripts/device-profile.sh at build time.
 
 on:
   workflow_dispatch:
@@ -24,6 +23,7 @@ on:
       - "resources/**"
       - "store/**"
       - "store.jungle"
+      - "scripts/device-profile.sh"
       - "manifest.xml"
       - ".github/workflows/watch-app-build.yaml"
 
@@ -45,13 +45,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check the secrets are set
+      - name: Check the signing key secret is set
         env:
           KEY: ${{ secrets.CIQ_DEVELOPER_KEY_B64 }}
-          DEVICE: ${{ secrets.CIQ_FR255M_COMPILER_JSON_B64 }}
         run: |
           [ -n "$KEY" ] || { echo "::error::Add the CIQ_DEVELOPER_KEY_B64 secret (base64 of developer_key.der)."; exit 1; }
-          [ -n "$DEVICE" ] || { echo "::error::Add the CIQ_FR255M_COMPILER_JSON_B64 secret (base64 of Devices/fr255m/compiler.json)."; exit 1; }
 
       - uses: actions/setup-java@v4
         with:
@@ -67,14 +65,10 @@ jobs:
           unzip -q "$RUNNER_TEMP/sdk.zip" -d "$RUNNER_TEMP/ciq-sdk"
           echo "$RUNNER_TEMP/ciq-sdk/bin" >> "$GITHUB_PATH"
 
-      - name: Install the device profile
-        env:
-          DEVICE: ${{ secrets.CIQ_FR255M_COMPILER_JSON_B64 }}
-        run: |
-          mkdir -p ~/.Garmin/ConnectIQ/Devices/fr255m
-          printf '%s' "$DEVICE" | base64 -d > ~/.Garmin/ConnectIQ/Devices/fr255m/compiler.json
-          jq -e .deviceId ~/.Garmin/ConnectIQ/Devices/fr255m/compiler.json > /dev/null \
-            || { echo "::error::CIQ_FR255M_COMPILER_JSON_B64 is not a base64 compiler.json."; exit 1; }
+      - name: Write the device profile
+        # From our own store/devices/fr255m.json (public device facts), so the
+        # build needs no files from Garmin's SDK Manager.
+        run: scripts/device-profile.sh store/devices/fr255m.json
 
       - name: Build and sign
         env:
