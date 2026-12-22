@@ -11,20 +11,28 @@ This is a fork of [WatchShelf](https://github.com/JediBrooker/WatchShelf)
 close to upstream as possible; the Storyteller support goes into the
 sidecar (the small helper server the watch talks to).
 
-**Current state (December 2026): first test build.** The sidecar has a
-Storyteller backend (`BACKEND=storyteller`). The watch app is upstream
-WatchShelf, built for the Forerunner 255 Music. In the simulator, against a
-stand-in Storyteller, a book synced, played, and its position went both ways.
+**Current state (December 21, 2026): store alpha built, not yet on a real watch.**
+
+- **Server side:** Storyteller+ (the Storyteller fork) serves the watch's API
+  itself at `/api/watch`, so no helper container is needed with it. The
+  sidecar's Storyteller backend (`BACKEND=storyteller`) still works for a
+  standard Storyteller server.
+- **Sign-in:** **Sign in with code**: the watch shows a short code, you approve
+  it on the server's `/device` page from your phone, and nothing is typed on
+  the watch. The default address is `http://storyteller.local:8001/api/watch`;
+  typing an address with a username and password still works.
+- **Store build:** **StoryShelf alpha**, version 0.3.0, for the Forerunner 255
+  Music. Every merge to `main` builds and signs it and attaches `watch-app.iq`
+  to a GitHub release (`watch-v0.3.0`). See `docs/store-release.md`.
+- **Tested:** in Garmin's simulator, against a stand-in Storyteller, a book
+  synced, played, and its position went both ways. The sidecar's tests run on
+  every pull request.
+- **Not done yet:** a run on a real watch against a real server, and the first
+  upload to the Connect IQ Store, from the owner's Garmin account.
+
 Install steps: [docs/storyteller-install.md](docs/storyteller-install.md).
+First test on a real watch, step by step: [docs/first-real-watch-test.md](docs/first-real-watch-test.md).
 The plan and the route mapping: [docs/storyteller-plan.md](docs/storyteller-plan.md).
-
-Since then: Storyteller+ (the Storyteller fork) serves the watch's API itself
-at `/api/watch`, so no helper container is needed with it, and there is a
-store build, **StoryShelf alpha** (`store.jungle`, `docs/store-release.md`).
-
-Not done yet: a run against a real Storyteller server and a real watch,
-sign-in with Storyteller's device code. Nothing is published to the Connect
-IQ Store yet.
 
 ---
 
