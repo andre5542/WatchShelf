@@ -30,6 +30,7 @@ sidecar (the small helper server the watch talks to).
 - **Not done yet:** a run on a real watch against a real server, and the first
   upload to the Connect IQ Store, from the owner's Garmin account.
 
+What this fork adds over upstream: [docs/fork-changes.md](docs/fork-changes.md).
 Install steps: [docs/storyteller-install.md](docs/storyteller-install.md).
 First test on a real watch, step by step: [docs/first-real-watch-test.md](docs/first-real-watch-test.md).
 The plan and the route mapping: [docs/storyteller-plan.md](docs/storyteller-plan.md).
