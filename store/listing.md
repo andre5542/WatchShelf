@@ -34,7 +34,7 @@ What you need:
 - A server running Storyteller+ (github.com/andre5542/storyteller), reachable
   from the watch's Wi-Fi at an https:// address with a valid certificate.
 - On the watch, enter that address followed by /api/watch.
-- A Garmin watch that plays music. Built for the Forerunner 255 Music.
+- A Forerunner 255 Music or Forerunner 255S Music.
 
 This app doesn't include any books.
 
@@ -51,7 +51,7 @@ Music / audio provider. Free, no in-app payments.
 
 ## Devices
 
-Forerunner 255 Music only, for now (`store/manifest.xml`). Add others only
+Forerunner 255 Music and Forerunner 255S Music, for now (`store/manifest.xml`). Add others only
 after they've been tested.
 
 ## What's new (first version)

@@ -24,7 +24,7 @@ for this reason.
    > Actions > New repository secret, name `CIQ_DEVELOPER_KEY_B64`, value the
    output of `base64 -w0 developer_key.der`.
 4. **Device profile**: nothing to add. The build writes the profile the
-   compiler needs from `store/devices/fr255m.json` (screen, memory limit,
+   compiler needs from `store/devices/<id>.json` (screen, memory limit,
    part number and Connect IQ version, from Garmin's public Device Reference)
    with `scripts/device-profile.sh`. To support another watch, add its own
    `store/devices/<id>.json`, run the script for it in the workflow and list
@@ -34,7 +34,7 @@ for this reason.
 
 1. For a new version, change `store/version.txt` (for example `0.2.0`) and
    `store/whats-new.txt`, and merge to main. The **Watch app build** workflow
-   builds and signs `watch-app.iq` and `watch-app-fr255m.prg` and publishes
+   builds and signs `watch-app.iq` and one `watch-app-<id>.prg` per watch and publishes
    them on the pre-release `watch-v<version>`, which it creates the first
    time. Later merges with the same version replace the files on it. No tag
    to push. The files download from the release page with no GitHub sign-in.
