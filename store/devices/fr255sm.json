@@ -1,0 +1,12 @@
+{
+  "comment": "Forerunner 255S Music facts the compiler needs, from Garmin's public Device Reference. scripts/device-profile.sh turns this into the device profile at build time.",
+  "id": "fr255sm",
+  "name": "Forerunner 255S Music",
+  "partNumber": "006-B3991-00",
+  "connectIQVersion": "5.2.0",
+  "minFirmware": 2502,
+  "screen": { "shape": "round", "width": 218, "height": 218, "colors": "ARGB2222", "bitsPerPixel": 8 },
+  "launcherIconSize": 40,
+  "audioAppMemoryBytes": 524288,
+  "languages": ["eng"]
+}

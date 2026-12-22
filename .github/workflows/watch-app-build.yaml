@@ -11,7 +11,7 @@ name: Watch app build
 #
 # Needs, once:
 # - secret CIQ_DEVELOPER_KEY_B64: base64 of developer_key.der
-# The device profile comes from store/devices/fr255m.json, written by
+# The device profiles come from store/devices/<id>.json, written by
 # scripts/device-profile.sh at build time.
 
 on:
@@ -78,9 +78,9 @@ jobs:
           echo "$RUNNER_TEMP/ciq-sdk/bin" >> "$GITHUB_PATH"
 
       - name: Write the device profile
-        # From our own store/devices/fr255m.json (public device facts), so the
+        # From our own store/devices/*.json (public device facts), so the
         # build needs no files from Garmin's SDK Manager.
-        run: scripts/device-profile.sh store/devices/fr255m.json
+        run: for f in store/devices/*.json; do scripts/device-profile.sh "$f"; done
 
       - name: Build and sign
         env:
@@ -91,7 +91,10 @@ jobs:
           trap 'rm -f "$key"' EXIT
           mkdir -p out
           monkeyc -f store.jungle -e -r -w -o out/watch-app.iq -y "$key"
-          monkeyc -f store.jungle -d fr255m -r -w -o out/watch-app-fr255m.prg -y "$key"
+          for f in store/devices/*.json; do
+            id=$(jq -r .id "$f")
+            monkeyc -f store.jungle -d "$id" -r -w -o "out/watch-app-$id.prg" -y "$key"
+          done
           ls -l out
 
       - uses: actions/upload-artifact@v4
@@ -99,7 +102,7 @@ jobs:
           name: watch-app-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref_name }}
           path: |
             out/watch-app.iq
-            out/watch-app-fr255m.prg
+            out/watch-app-*.prg
 
       - name: Publish on the pre-release
         if: github.event_name == 'push'
@@ -116,9 +119,9 @@ jobs:
           # Same version again, or a release made by hand first: replace the
           # files instead of failing.
           if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" out/watch-app.iq out/watch-app-fr255m.prg --clobber
+            gh release upload "$tag" out/watch-app.iq out/watch-app-*.prg --clobber
           else
-            gh release create "$tag" out/watch-app.iq out/watch-app-fr255m.prg --target "$GITHUB_SHA" \
+            gh release create "$tag" out/watch-app.iq out/watch-app-*.prg --target "$GITHUB_SHA" \
               --prerelease --title "Watch app $tag" --notes-file store/whats-new.txt
           fi
           echo "Published on https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag"
