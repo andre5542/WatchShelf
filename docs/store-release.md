@@ -1,46 +1,35 @@
-# Releasing the watch app to the Connect IQ Store
+# Release the watch app
 
-The store app is a public listing published from its own Garmin developer
-account. It has its own app id (`store/manifest.xml`, built with
-`store.jungle`), so it never collides with the upstream WatchShelf store app
-or a cable-installed copy. An app id belongs to the Garmin account that first
-uploads it, so publishing from another account needs a new id: generate one
-(`python3 -c "import uuid;print(uuid.uuid4().hex)"`), put it in
-`store/manifest.xml` and bump `store/version.txt`. The id changed in 0.3.0
-for this reason.
+The store app is a public listing from its own Garmin developer account. Its app id in `store/manifest.xml` is separate, so it does not collide with upstream's store app or a WatchShelf installed by cable.
 
-## One-time setup (owner)
+## Set up once
 
-1. **Developer account**: create a new Garmin account for publishing, sign in
-   at developer.garmin.com and accept the Connect IQ developer agreement.
-2. **Signing key**: on your own computer (Git Bash on Windows has openssl):
+1. Create a Garmin account for publishing. Sign in at developer.garmin.com and accept the Connect IQ developer agreement.
+2. On your own computer, make the signing key. On Windows, Git Bash has `openssl`.
+
    ```
    openssl genrsa -out developer_key.pem 4096
    openssl pkcs8 -topk8 -inform PEM -outform DER -in developer_key.pem -out developer_key.der -nocrypt
    ```
-   Keep both files backed up somewhere safe. Garmin: "If you lose your
-   original signing key you will not be able to update your app."
-3. **Key as a GitHub secret**: in this repo, Settings > Secrets and variables
-   > Actions > New repository secret, name `CIQ_DEVELOPER_KEY_B64`, value the
-   output of `base64 -w0 developer_key.der`.
-4. **Device profile**: nothing to add. The build writes the profile the
-   compiler needs from `store/devices/<id>.json` (screen, memory limit,
-   part number and Connect IQ version, from Garmin's public Device Reference)
-   with `scripts/device-profile.sh`. To support another watch, add its own
-   `store/devices/<id>.json`, run the script for it in the workflow and list
-   the product in `store/manifest.xml`.
+
+3. Back up both files in a safe place. Garmin says: "If you lose your original signing key you will not be able to update your app."
+4. In this repo, open `Settings > Secrets and variables > Actions > New repository secret`. The name is `CIQ_DEVELOPER_KEY_B64`, and the value is the output of `base64 -w0 developer_key.der`.
 
 ## Each release
 
-1. For a new version, change `store/version.txt` (for example `0.2.0`) and
-   `store/whats-new.txt`, and merge to main. The **Watch app build** workflow
-   builds and signs `watch-app.iq` and one `watch-app-<id>.prg` per watch and publishes
-   them on the pre-release `watch-v<version>`, which it creates the first
-   time. Later merges with the same version replace the files on it. No tag
-   to push. The files download from the release page with no GitHub sign-in.
-2. Upload `watch-app.iq` in the developer dashboard (Garmin has no upload
-   API): new app the first time, "Upload new version" after that, with the
-   version number and the notes from `store/whats-new.txt`. The first upload
-   also takes the listing text in `store/listing.md` and screenshots.
-3. Garmin reviews each version, usually within 72 hours, then it updates
-   through Garmin Connect on every watch that has it.
+1. Change `store/version.txt` (for example, `0.4.0`) and `store/whats-new.txt`, then merge to `main`. The `Watch app build` workflow publishes `watch-app.iq` and one `watch-app-<id>.prg` for each watch on the pre-release `watch-v<version>`. If the version stays the same, a later merge replaces the files.
+2. In the Garmin developer dashboard, upload `watch-app.iq` with the version number and the text of `store/whats-new.txt`. The first time, create a new app and add the text of `store/listing.md` and screenshots. After that, use `Upload new version`. Garmin has no upload API.
+3. Wait for Garmin's review, which usually takes less than 72 hours. Then Garmin Connect updates each watch that has the app.
+
+GitHub marks 0.1.0 as Latest because every newer version is a pre-release.
+
+## Add another watch
+
+1. Add `store/devices/<id>.json` with the screen, the memory limit, the part number, and the Connect IQ version from Garmin's public Device Reference.
+2. Add the product to `store/manifest.xml`.
+
+The build makes the device profile from the JSON file with `scripts/device-profile.sh`, so it needs no files from Garmin.
+
+## Publish from another Garmin account
+
+An app id belongs to the account that uploads it first. If you change accounts, make a new id with `python3 -c "import uuid;print(uuid.uuid4().hex)"`. Put it in `store/manifest.xml` and increase the version in `store/version.txt`. The id changed in 0.3.0 for this reason.
