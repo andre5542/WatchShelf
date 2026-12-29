@@ -22,6 +22,11 @@ module Setup {
         WatchUi.pushView(new SetupMenu(), new SetupMenuDelegate(), WatchUi.SLIDE_LEFT);
     }
 
+    // Back to the chooser from a sign-in screen that had replaced it.
+    function reopen() {
+        WatchUi.switchToView(new SetupMenu(), new SetupMenuDelegate(), WatchUi.SLIDE_RIGHT);
+    }
+
     // True when the watch holds no configuration at all - neither an on-watch
     // login nor anything from phone settings.
     function isUnconfigured() {
@@ -32,8 +37,8 @@ module Setup {
 class SetupMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({ :title => WatchUi.loadResource(Rez.Strings.setupTitle) });
-        // A device code costs nothing to type, so it comes first where the
-        // build offers it (the Storyteller build).
+        // A device code needs no username or password, so it comes first where
+        // the build offers it (the Storyteller build).
         if (Login.hasCodeSignIn()) {
             addItem(new WatchUi.MenuItem(WatchUi.loadResource(Rez.Strings.setupCode),
                 null, "code", null));

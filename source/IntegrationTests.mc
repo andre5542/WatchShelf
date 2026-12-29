@@ -207,6 +207,7 @@ function loginFlowCollectsAllThreeFields(logger) {
     v2.cancelFlow();
     Test.assertEqual(v2.state(), 99);
 
+    Application.Storage.deleteValue(Store.TYPED_SERVER);
     logger.debug("login collects server/user/password and honours cancel");
     return true;
 }

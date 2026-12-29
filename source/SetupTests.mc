@@ -82,3 +82,156 @@ function codeSignInStartsFromTheDefaultServer(logger) {
     if (tok != null) { Application.Storage.setValue(Store.TOKEN, tok); }
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// First sign-in with a code. A cable install has no address from the phone, and
+// the code comes from the server, so the view asks for the address and nothing
+// else. These drive it through the same callbacks the keyboard and the web
+// requests use, without a server.
+// ---------------------------------------------------------------------------
+
+// A watch with no login and no phone settings. Pass what clear() returns to
+// restore() afterwards.
+(:test)
+module FreshWatch {
+    function clear() {
+        var kept = [ Application.Storage.getValue(Store.SERVER),
+            Application.Storage.getValue(Store.TOKEN),
+            Application.Storage.getValue(Store.TYPED_SERVER) ];
+        AbsApi.logout();
+        Application.Properties.setValue(Settings.SERVER_URL, "");
+        Application.Properties.setValue(Settings.API_KEY, "");
+        return kept;
+    }
+    function restore(kept) {
+        AbsApi.logout();
+        Application.Properties.setValue(Settings.SERVER_URL, "");
+        if (kept[0] != null) { Application.Storage.setValue(Store.SERVER, kept[0]); }
+        if (kept[1] != null) { Application.Storage.setValue(Store.TOKEN, kept[1]); }
+        if (kept[2] != null) { Application.Storage.setValue(Store.TYPED_SERVER, kept[2]); }
+    }
+    function codeReply() {
+        return { "deviceCode" => "d", "code" => "WXYZ-2345", "interval" => 5,
+            "url" => "https://books.example.com/device" };
+    }
+}
+
+(:test)
+function cableInstallSignsInWithAnAddressAndACode(logger) {
+    var kept = FreshWatch.clear();
+    var view = new CodeLoginView();
+    Test.assertEqual(view.state(), CodeState.ASK);
+
+    view.setField(0, "https://books.example.com/api/watch/");
+    Test.assertEqual(view.state(), CodeState.GET);
+    Test.assertMessage(Setup.isUnconfigured(), "an unproven address is not saved as the server");
+
+    view.onStart(200, FreshWatch.codeReply());
+    Test.assertEqual(view.state(), CodeState.CODE);
+    Test.assertEqual(view.code(), "WXYZ-2345");
+    Test.assertEqual(view.url(), "books.example.com/device");
+
+    // Hidden, so the test's view never replaces a real one.
+    view.onHide();
+    view.onToken(200, { "status" => "approved", "user" => { "token" => "t" } });
+    Test.assertEqual(view.state(), CodeState.DONE);
+    Test.assertEqual(AbsApi.serverUrl(), "https://books.example.com/api/watch");
+    Test.assertEqual(AbsApi.authToken(), "t");
+    Test.assertMessage(Application.Storage.getValue(Store.TYPED_SERVER) == null,
+        "the typed address is dropped once the login is saved");
+
+    FreshWatch.restore(kept);
+    logger.debug("address, then code, then signed in: no username or password");
+    return true;
+}
+
+// The address costs around 190 button presses, so closing the app before the
+// code is approved must not lose it. It must not count as configured either:
+// that would hide the set-up menu and override the address set on the phone.
+(:test)
+function typedAddressSurvivesARestart(logger) {
+    var kept = FreshWatch.clear();
+    new CodeLoginView().setField(0, "https://books.example.com/api/watch");
+
+    var again = new CodeLoginView();
+    Test.assertEqual(again.state(), CodeState.ASK);
+    Test.assertEqual(again.server(), "https://books.example.com/api/watch");
+    Test.assertEqual(new LoginView().creds().server, "https://books.example.com/api/watch");
+    Test.assertMessage(Setup.isUnconfigured(), "still the first run");
+
+    Application.Properties.setValue(Settings.SERVER_URL, "https://phone.example.com/api/watch");
+    Test.assertEqual(AbsApi.serverUrl(), "https://phone.example.com/api/watch");
+    Test.assertEqual(new CodeLoginView().server(), "https://phone.example.com/api/watch");
+
+    FreshWatch.restore(kept);
+    logger.debug("a typed address only pre-fills the keyboard");
+    return true;
+}
+
+// The store install with the address set in Garmin Connect: straight to the
+// code, nothing typed.
+(:test)
+function addressFromThePhoneGoesStraightToTheCode(logger) {
+    var kept = FreshWatch.clear();
+    Application.Properties.setValue(Settings.SERVER_URL, "https://phone.example.com/api/watch");
+    var view = new CodeLoginView();
+    Test.assertEqual(view.state(), CodeState.GET);
+    Test.assertEqual(view.server(), "https://phone.example.com/api/watch");
+    FreshWatch.restore(kept);
+    logger.debug("no keyboard when the phone gave the address");
+    return true;
+}
+
+// Every failure must leave a way on that keeps what was typed.
+(:test)
+function failedCodeSignInKeepsTheAddress(logger) {
+    var kept = FreshWatch.clear();
+    var url = "https://boks.example.com/api/watch";
+    var view = new CodeLoginView();
+
+    // Cancelled before any address: back to the set-up menu.
+    view.cancelFlow();
+    Test.assertEqual(view.state(), CodeState.CANCELLED);
+
+    // Unreachable: the options open, and correcting starts from what was typed.
+    view.setField(0, url);
+    view.onStart(-300, null);
+    Test.assertMessage(view.failed(), "a server that can't be reached is a failure");
+    view.editServer();
+    Test.assertEqual(view.state(), CodeState.ASK);
+    Test.assertEqual(view.server(), url);
+
+    // Cancelling the correction returns to the error, not out of the flow.
+    view.cancelFlow();
+    Test.assertMessage(view.failed(), "back to the error");
+
+    // Something answers, but it isn't the watch API (say /api/watch is missing).
+    view.onHealth(-400, null);
+    Test.assertMessage(view.failed() && !view.noCodes(), "a wrong address may still have codes");
+
+    // A real watch API without code sign-in: the password path is open, and it
+    // starts at the username because the address is already in hand.
+    view.onHealth(200, "ok");
+    Test.assertMessage(view.failed() && view.noCodes(), "this server has no code sign-in");
+    var typed = new LoginView();
+    typed.useServer(view.server());
+    Test.assertEqual(typed.state(), 1);
+    Test.assertEqual(typed.creds().server, url);
+
+    FreshWatch.restore(kept);
+    logger.debug("no failure makes the reader type the address again");
+    return true;
+}
+
+(:test)
+function typedAddressGetsItsScheme(logger) {
+    var kept = FreshWatch.clear();
+    Test.assertEqual(AbsApi.typedServer("books.example.com/api/watch"),
+        "https://books.example.com/api/watch");
+    Test.assertEqual(AbsApi.typedServer("http://10.0.2.2:8001/api/watch"),
+        "http://10.0.2.2:8001/api/watch");
+    Test.assertEqual(AbsApi.typedServer(""), AbsApi.defaultServer());
+    FreshWatch.restore(kept);
+    logger.debug("https:// is added when no scheme was typed");
+    return true;
+}
