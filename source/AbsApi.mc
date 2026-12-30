@@ -271,7 +271,7 @@ module AbsApi {
     // Sign-in with a device code (a Storyteller+ server only): the watch shows
     // a short code, the reader approves it on the server's /device page from
     // their phone, and the watch polls until it gets a token. A server
-    // without these routes answers 404 and the watch falls back to typing.
+    // without these routes answers 404 and the watch offers the password.
     function deviceStart(server, cb) {
         Communications.makeWebRequest(
             _noSlash(server) + "/device/start", {}, postOptions(), cb);
@@ -289,13 +289,31 @@ module AbsApi {
     function defaultServer() {
         return WatchUi.loadResource(Rez.Strings.defaultServer);
     }
+    // What the address keyboard opens with: the server in use, else what was
+    // typed before a sign-in that never finished, else the build's default.
+    function startServer() {
+        var v = serverUrl();
+        if (v == null) { v = Application.Storage.getValue(Store.TYPED_SERVER); }
+        return (v == null) ? defaultServer() : v;
+    }
+    // Keep a typed address for startServer(), and hand it back ready to use.
+    // A missing scheme is the easiest slip on the character wheel, and a real
+    // watch accepts nothing but https:// anyway.
+    function typedServer(text) {
+        if ((text == null) || (text.length() == 0)) { return defaultServer(); }
+        if (text.find("://") == null) { text = "https://" + text; }
+        Application.Storage.setValue(Store.TYPED_SERVER, text);
+        return text;
+    }
     function saveLogin(server, token) {
         Application.Storage.setValue(Store.SERVER, _noSlash(server));
         Application.Storage.setValue(Store.TOKEN, token);
+        Application.Storage.deleteValue(Store.TYPED_SERVER);
     }
     function logout() {
         Application.Storage.deleteValue(Store.SERVER);
         Application.Storage.deleteValue(Store.TOKEN);
+        Application.Storage.deleteValue(Store.TYPED_SERVER);
     }
     // Drop ONLY the login token, keeping the server URL. Used when ABS reports
     // the session is dead (401): isConfigured() flips false so the login flow

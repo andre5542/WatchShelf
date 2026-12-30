@@ -37,6 +37,12 @@ module Login {
     function startTyping() {
         WatchUi.switchToView(new LoginView(), new LibraryViewDelegate(), WatchUi.SLIDE_LEFT);
     }
+    // The typed sign-in with the address already known: username comes next.
+    function startPassword(server) {
+        var view = new LoginView();
+        view.useServer(server);
+        WatchUi.switchToView(view, new LibraryViewDelegate(), WatchUi.SLIDE_LEFT);
+    }
     function startCode() {
         var view = new CodeLoginView();
         WatchUi.switchToView(view, new CodeLoginDelegate(view), WatchUi.SLIDE_LEFT);
@@ -67,11 +73,13 @@ class LoginView extends WatchUi.View {
         View.initialize();
         mState = 0;
         mCreds = new LoginCreds();
-        var s = AbsApi.serverUrl();
-        mCreds.server = (s == null) ? AbsApi.defaultServer() : s;
+        mCreds.server = AbsApi.startServer();
         mMessage = "";
         mTimer = null;
     }
+
+    // Skip the address field: it was already entered for a sign-in code.
+    function useServer(server) { setField(0, server); }
 
     // Runs on first show and each time a keyboard closes.
     function onShow() {
@@ -139,7 +147,7 @@ class LoginView extends WatchUi.View {
 
     // Called by a FieldDelegate when a field is confirmed.
     function setField(field, text) {
-        if (field == 0) { mCreds.server = text; }
+        if (field == 0) { mCreds.server = AbsApi.typedServer(text); }
         else if (field == 1) { mCreds.username = text; }
         else if (field == 2) { mCreds.password = text; }
         mState = field + 1;
@@ -163,13 +171,30 @@ class LoginView extends WatchUi.View {
     }
 }
 
-// Sign-in with a device code: nothing to type on the watch. It asks the server
-// for a code, shows it with the address of the server's /device page, and
-// polls every few seconds until the reader approves it there (signed in on
-// their phone). A server that doesn't offer codes, or can't be reached, leaves
-// an error on screen; Start then opens the typed sign-in, which also lets the
-// reader change the server address.
+// Where CodeLoginView stands.
+module CodeState {
+    enum {
+        ASK,        // type the server address
+        GET,        // ask the server for a code
+        CODE,       // code on screen, polling
+        FAILED,     // error on screen, Start opens the options
+        PASSWORD,   // leaving for the typed sign-in
+        CANCELLED,  // leaving for the set-up menu
+        DONE        // signed in, leaving for the library
+    }
+}
+
+// Sign-in with a device code: it asks the server for a code, shows it with the
+// address of the server's /device page, and polls every few seconds until the
+// reader approves it there (signed in on their phone).
+//
+// The code comes FROM the server, so the one thing it needs is an address. A
+// store install can have it from phone settings; a cable install has none, so
+// the view first opens the keyboard for it. Username and password are never
+// needed on this path. When no code comes, Start opens CodeOptionsMenu: try
+// again, correct the address, or sign in with a password instead.
 class CodeLoginView extends WatchUi.View {
+    private var mState;
     private var mServer;
     private var mDeviceCode;
     private var mCode;
@@ -177,50 +202,140 @@ class CodeLoginView extends WatchUi.View {
     private var mMessage;
     private var mTimer;
     private var mBusy;
-    private var mDone;
+    private var mHidden;
+    private var mError;     // the last failure, null before the first one
+    private var mNoCodes;   // the server answered, but has no code sign-in
 
     function initialize() {
         View.initialize();
-        var s = AbsApi.serverUrl();
-        mServer = (s == null) ? AbsApi.defaultServer() : s;
+        mState = (AbsApi.serverUrl() == null) ? CodeState.ASK : CodeState.GET;
+        mServer = AbsApi.startServer();
         mDeviceCode = null;
         mCode = null;
         mUrl = null;
-        mMessage = WatchUi.loadResource(Rez.Strings.codeGetting);
+        mMessage = "";
         mTimer = null;
         mBusy = false;
-        mDone = false;
+        mHidden = false;
+        mError = null;
+        mNoCodes = false;
     }
 
+    // Runs on first show and each time the keyboard or the options close.
     function onShow() {
-        if (mDone || (mTimer != null)) { return; }
-        if (mDeviceCode == null) {
+        mHidden = false;
+        if (mTimer != null) { return; }
+        if (mState == CodeState.ASK) {
+            // Same rhythm as LoginView: name the field, then open the keyboard.
+            mMessage = WatchUi.loadResource(Rez.Strings.fieldServer);
+            WatchUi.requestUpdate();
+            later(method(:openKeyboard), 900);
+        } else if (mState == CodeState.GET) {
             requestCode();
-        } else {
+        } else if (mState == CodeState.CODE) {
             startPolling(5);
+        } else if (mState != CodeState.FAILED) {
+            // Leave from a timer: replacing a view from inside onShow is a
+            // re-entrant UI operation that can lock the UI thread.
+            later(method(:leave), 100);
         }
     }
 
-    function onHide() { stopTimer(); }
+    function onHide() {
+        mHidden = true;
+        stopTimer();
+    }
+
+    function later(callback, ms) {
+        stopTimer();
+        mTimer = new Timer.Timer();
+        mTimer.start(callback, ms, false);
+    }
+
+    function leave() {
+        mTimer = null;
+        if (mState == CodeState.DONE) {
+            WatchUi.switchToView(new LibraryView(), new LibraryViewDelegate(), WatchUi.SLIDE_LEFT);
+        } else if (mState == CodeState.PASSWORD) {
+            Login.startPassword(mServer);
+        } else if (mState == CodeState.CANCELLED) {
+            Setup.reopen();
+        }
+    }
+
+    function openKeyboard() {
+        mTimer = null;
+        TextEntry.open(self, 0, mServer,
+            WatchUi.loadResource(Rez.Strings.fieldServer), false);
+    }
+
+    // TextEntry callbacks - same contract LoginView implements. onShow runs
+    // next, once the keyboard has closed, and acts on the new state.
+    function setField(field, text) {
+        mServer = AbsApi.typedServer(text);
+        mState = CodeState.GET;
+    }
+    // One step back: to the error whose address was being corrected, or to the
+    // set-up menu when this was the first question.
+    function cancelFlow() {
+        if (mError == null) { mState = CodeState.CANCELLED; return; }
+        mState = CodeState.FAILED;
+        mMessage = mError;
+    }
+
+    // What CodeOptionsMenu offers. Each only sets the state; onShow does the
+    // work when the menu closes.
+    function retry()       { mState = CodeState.GET; }
+    function editServer()  { mState = CodeState.ASK; }
+    function usePassword() { mState = CodeState.PASSWORD; }
 
     function requestCode() {
+        mMessage = WatchUi.loadResource(Rez.Strings.codeGetting);
+        WatchUi.requestUpdate();
+        if (mBusy) { return; }
         mBusy = true;
+        mNoCodes = false;
         AbsApi.deviceStart(mServer, method(:onStart));
     }
 
     function onStart(code, data) {
         mBusy = false;
+        // Covered or left while the request was out: onShow asks again.
+        if (mHidden) { return; }
         if ((code == 200) && (data != null) && (data["deviceCode"] != null)
                 && (data["code"] != null)) {
+            mState = CodeState.CODE;
             mDeviceCode = data["deviceCode"];
             mCode = data["code"];
             mUrl = shortUrl(data["url"]);
-            mMessage = null;
             WatchUi.requestUpdate();
             var interval = data["interval"];
             startPolling((interval == null) ? 5 : interval);
+        } else if ((code == 404) || (code == 405) || (code == -400)) {
+            // Something answered, but not with a code. Either the address is
+            // wrong (often /api/watch is missing) or the server is a helper
+            // without code sign-in. /health tells the two apart.
+            mBusy = true;
+            AbsApi.checkHealth(mServer, method(:onHealth));
+        } else if (code == -1001) {
+            fail(WatchUi.loadResource(Rez.Strings.codeHttps) + "\n(" + code + ")");
         } else {
-            fail(Rez.Strings.codeUnavailable, code);
+            fail(Errors.message(Rez.Strings.codeUnavailable, code));
+        }
+    }
+
+    function onHealth(code, data) {
+        mBusy = false;
+        if (mHidden) { return; }
+        mNoCodes = (code == 200) && (data instanceof Toybox.Lang.String) && data.equals("ok");
+        if (mNoCodes) {
+            fail(WatchUi.loadResource(Rez.Strings.codeNotOffered));
+        } else if ((code == -400) || ((code > 0) && (code < 500))) {
+            // Not Errors.message: it words -400 as "not responding", and this
+            // server did respond.
+            fail(WatchUi.loadResource(Rez.Strings.errNotWatchShelf) + "\n(" + code + ")");
+        } else {
+            fail(Errors.message(Rez.Strings.codeUnavailable, code));
         }
     }
 
@@ -239,14 +354,16 @@ class CodeLoginView extends WatchUi.View {
 
     function onToken(code, data) {
         mBusy = false;
-        if (mDone) { return; }
+        if (mState != CodeState.CODE) { return; }
         var status = (data != null) ? data["status"] : null;
         if ((code == 200) && "approved".equals(status) && (data["user"] != null)
                 && (data["user"]["token"] != null)) {
-            mDone = true;
             stopTimer();
+            mState = CodeState.DONE;
             AbsApi.saveLogin(mServer, data["user"]["token"]);
-            WatchUi.switchToView(new LibraryView(), new LibraryViewDelegate(), WatchUi.SLIDE_LEFT);
+            // Covered: onShow leaves instead, so this never replaces the view
+            // that is on top.
+            if (!mHidden) { leave(); }
             return;
         }
         if ((code == 200) && "pending".equals(status)) { return; }
@@ -255,29 +372,30 @@ class CodeLoginView extends WatchUi.View {
             stopTimer();
             mDeviceCode = null;
             mCode = null;
-            mMessage = WatchUi.loadResource(Rez.Strings.codeGetting);
-            WatchUi.requestUpdate();
-            requestCode();
+            mState = CodeState.GET;
+            if (!mHidden) { requestCode(); }
             return;
         }
         if ((code == 200) && "denied".equals(status)) {
-            fail(Rez.Strings.codeDenied, code);
+            fail(WatchUi.loadResource(Rez.Strings.codeDenied));
             return;
         }
         // A dropped connection between polls is common through the phone:
         // keep polling rather than give up on the first miss.
     }
 
-    function fail(rezId, code) {
+    function fail(message) {
         stopTimer();
+        mState = CodeState.FAILED;
         mDeviceCode = null;
         mCode = null;
-        mMessage = Errors.message(rezId, code);
+        mMessage = message;
+        mError = message;
         WatchUi.requestUpdate();
     }
 
-    // True once the code screen has given up, so Start can offer typing.
-    function failed() { return (mMessage != null) && !mBusy && (mDeviceCode == null); }
+    // True once the code screen has given up, so Start can offer the options.
+    function failed() { return mState == CodeState.FAILED; }
 
     function stopTimer() {
         if (mTimer != null) { mTimer.stop(); mTimer = null; }
@@ -297,12 +415,15 @@ class CodeLoginView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         var w = dc.getWidth();
         var h = dc.getHeight();
-        if (mCode == null) {
-            dc.drawText(w / 2, h / 2, Graphics.FONT_SMALL, mMessage,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        if (mState != CodeState.CODE) {
+            dc.drawText(w / 2, h / 2, Graphics.FONT_SMALL, mMessage, just);
+            if (mState == CodeState.FAILED) {
+                dc.drawText(w / 2, h * 86 / 100, Graphics.FONT_XTINY,
+                    WatchUi.loadResource(Rez.Strings.codeOptions), just);
+            }
             return;
         }
-        var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         dc.drawText(w / 2, h * 22 / 100, Graphics.FONT_XTINY,
             WatchUi.loadResource(Rez.Strings.codeOpen), just);
         dc.drawText(w / 2, h * 36 / 100, Graphics.FONT_XTINY, mUrl, just);
@@ -312,9 +433,11 @@ class CodeLoginView extends WatchUi.View {
     }
 
     // Read-only test seams - see ContentIterator for why these exist.
+    function state() { return mState; }
     function server() { return mServer; }
     function code() { return mCode; }
     function url() { return mUrl; }
+    function noCodes() { return mNoCodes; }
 }
 
 class CodeLoginDelegate extends WatchUi.BehaviorDelegate {
@@ -325,17 +448,67 @@ class CodeLoginDelegate extends WatchUi.BehaviorDelegate {
         mView = view;
     }
 
-    // After an error, Start opens the typed sign-in (server address first).
+    // After an error, Start opens the ways on from it.
     function onSelect() {
         if (mView.failed()) {
-            Login.startTyping();
+            WatchUi.pushView(new CodeOptionsMenu(mView), new CodeOptionsDelegate(mView),
+                WatchUi.SLIDE_LEFT);
             return true;
         }
         return false;
     }
 
+    // One step back: to the set-up menu while nothing is set up yet, else to
+    // the screen that asked for the sign-in.
+    function onBack() {
+        if (Setup.isUnconfigured()) {
+            Setup.reopen();
+        } else {
+            WatchUi.popView(WatchUi.SLIDE_RIGHT);
+        }
+        return true;
+    }
+}
+
+// What to do when no code came. A server without code sign-in won't grow one,
+// so there the password comes first and "Try again" is left out.
+class CodeOptionsMenu extends WatchUi.Menu2 {
+    function initialize(view) {
+        Menu2.initialize({ :title => WatchUi.loadResource(Rez.Strings.logIn) });
+        if (view.noCodes()) {
+            add(Rez.Strings.codePassword, null, "password");
+        } else {
+            add(Rez.Strings.codeRetry, null, "retry");
+        }
+        add(Rez.Strings.codeAddress, view.shortUrl(view.server()), "address");
+        if (!view.noCodes()) {
+            add(Rez.Strings.codePassword, null, "password");
+        }
+    }
+
+    function add(rezId, subLabel, id) {
+        addItem(new WatchUi.MenuItem(WatchUi.loadResource(rezId), subLabel, id, null));
+    }
+}
+
+class CodeOptionsDelegate extends WatchUi.Menu2InputDelegate {
+    private var mView;
+
+    function initialize(view) {
+        Menu2InputDelegate.initialize();
+        mView = view;
+    }
+
+    function onSelect(item) {
+        var id = item.getId();
+        if (id.equals("retry")) { mView.retry(); }
+        else if (id.equals("address")) { mView.editServer(); }
+        else { mView.usePassword(); }
+        // The code view's onShow carries on from here.
+        WatchUi.popView(WatchUi.SLIDE_RIGHT);
+    }
+
     function onBack() {
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
-        return true;
     }
 }

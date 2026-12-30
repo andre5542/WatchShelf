@@ -26,8 +26,9 @@ the web reader.
 - Downloads start at your current position, in small parts.
 - Playback speed from 1x to 2x.
 - Sign in with a code: the watch shows a short code that you approve on your
-  Storyteller server from your phone, so nothing is typed on the watch. You
-  can also sign in with your Storyteller username and password, which go only
+  Storyteller server from your phone, so you never type a username or password
+  on the watch. If the server address isn't set in Garmin Connect, the watch
+  asks for it once. You can also sign in with your Storyteller username and password, which go only
   to your own server and aren't stored on the watch.
 
 What you need:

@@ -32,6 +32,11 @@ module Store {
     const APP_VERSION = "appVersion";  // Number, see Versions
     const SERVER      = "absServer";   // server URL saved by on-watch login
     const TOKEN       = "absToken";    // bearer token saved by on-watch login
+    // Server address typed on the watch, kept until a sign-in succeeds so a
+    // restart half way doesn't mean typing it again. It only pre-fills the
+    // keyboard: serverUrl() never reads it, so an unproven address can't hide
+    // the one set on the phone.
+    const TYPED_SERVER = "absTypedServer";
     // Optional reverse-proxy credential, set on-watch (see ProxyHeader.mc).
     // A proxy in front of the sidecar can require this header before it
     // forwards anything, so the sidecar can be exposed without being open to

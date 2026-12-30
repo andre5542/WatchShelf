@@ -62,8 +62,14 @@
     <string id="codeGetting">Getting a code...</string>
     <string id="codeOpen">On your phone, open</string>
     <string id="codeEnter">and enter</string>
-    <string id="codeUnavailable">No sign-in code.\nStart: type the\nserver address</string>
-    <string id="codeDenied">Sign-in refused.\nStart: type the\nserver address</string>
+    <string id="codeUnavailable">No sign-in code</string>
+    <string id="codeDenied">Sign-in refused</string>
+    <string id="codeNotOffered">This server has\nno code sign-in</string>
+    <string id="codeHttps">The address must\nstart with https://</string>
+    <string id="codeOptions">Start: options</string>
+    <string id="codeRetry">Try again</string>
+    <string id="codeAddress">Change address</string>
+    <string id="codePassword">Use password</string>
     <!-- first-run setup chooser (see source/Setup.mc) -->
     <string id="setupTitle">Set up</string>
     <string id="setupOnPhone">Use phone (faster)</string>
