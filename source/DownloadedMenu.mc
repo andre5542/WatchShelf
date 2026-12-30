@@ -76,6 +76,11 @@ class DownloadedMenu extends WatchUi.Menu2 {
                 null, "conflicts", null));
         }
 
+        // Optional second address for downloads (see AbsApi.sidecarBase). Its
+        // subtitle shows the address in use.
+        addItem(new WatchUi.MenuItem(WatchUi.loadResource(Rez.Strings.syncAddress),
+            SyncAddress.summary(), "syncaddress", null));
+
         // Optional reverse-proxy header (issue #41). Always offered, including
         // on a fresh install: someone whose proxy requires the header cannot
         // log in at all until it is set, so this must NOT be gated on

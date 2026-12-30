@@ -114,6 +114,7 @@ class WatchShelfSyncDelegate extends Communications.SyncDelegate {
     }
 
     function onStartSync() {
+        AbsApi.syncing = true;
         // First, so that anything below that hangs or crashes still leaves a
         // record. A record with no end time is how a later view recognises it.
         mLastSync = { "s" => clockSec(), "c" => 0, "r" => 0 };
@@ -242,6 +243,7 @@ class WatchShelfSyncDelegate extends Communications.SyncDelegate {
     function complete(error) {
         if (mCompleted) { return; }
         mCompleted = true;
+        AbsApi.syncing = false;
         mLastSync["e"] = clockSec();
         if (mStopping) { mLastSync["x"] = 1; }
         saveLastSync();
@@ -485,7 +487,8 @@ class WatchShelfSyncDelegate extends Communications.SyncDelegate {
             var title = (job["title"] != null) ? job["title"] : "Book";
             var total = Chunks.total(job["durs"]);
             var detail = title + "\nPart " + (context["k"] + 1).toString()
-                + "/" + total.toString() + "\n" + mSyncError;
+                + "/" + total.toString() + " from\n" + AbsApi.shortServer(AbsApi.sidecarBase())
+                + "\n" + mSyncError;
             if (code == -1000) { detail += "\n" + Errors.cacheLineNow(); }
             if (keep) { detail += "\nSync now to resume"; }
             try {

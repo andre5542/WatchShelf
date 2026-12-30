@@ -86,7 +86,57 @@ module AbsApi {
     // lists and cuts small on-demand chunks. Auth is the watch's own ABS token.
     // The server URL the user logged in with IS the sidecar base (they enter the
     // sidecar's full public URL - subdomain or same-domain path - directly).
-    function sidecarBase() { return serverUrl(); }
+    // During a sync, the download address takes over when there is one.
+    function sidecarBase() {
+        var home = syncing ? syncServer() : null;
+        return (home != null) ? home : serverUrl();
+    }
+
+    // ---- optional download address -----------------------------------------
+    // The watch drops the phone's connection for its own Wi-Fi during a sync, so
+    // a server it only reaches through the phone (http://127.0.0.1, a relay app)
+    // is gone just when the audio is fetched. This second address, typed in the
+    // Downloaded menu (SyncAddress.mc), is used for every request a sync makes:
+    // audio, positions and podcast checks. Unset, nothing changes.
+    // SyncDelegate sets `syncing` for the length of a run. It isn't stored, so a
+    // run that dies can't leave the foreground on the wrong address.
+    var syncing = false;
+    function syncServer() { return Application.Storage.getValue(Store.SYNC_SERVER); }
+
+    // Save a typed download address, or clear it when nothing was typed. A bare
+    // IP address gets http://: no public authority certifies a home address, so
+    // https:// could not work there. The path is the one the sign-in uses.
+    function saveSyncServer(text) {
+        var url = null;
+        if (text != null) {
+            var main = serverUrl();
+            url = fullServer(text, isIpAddress(text) ? "http://" : "https://",
+                ((main == null) || (withoutPath(main) != null)) ? apiPath() : "");
+        }
+        if (url == null) {
+            Application.Storage.deleteValue(Store.SYNC_SERVER);
+        } else {
+            Application.Storage.setValue(Store.SYNC_SERVER, url);
+        }
+    }
+    // The other way round, for the keyboard and the menu.
+    function shortSyncServer() {
+        var url = shortServer(syncServer());
+        if (url.find("http://") == 0) {
+            var bare = url.substring(7, url.length());
+            if (isIpAddress(bare)) { return bare; }
+        }
+        return url;
+    }
+    // "192.168.1.20", with or without a port or path.
+    function isIpAddress(text) {
+        for (var i = 0; i < text.length(); ++i) {
+            var c = text.substring(i, i + 1);
+            if (c.equals(":") || c.equals("/")) { return i > 0; }
+            if ("0123456789.".find(c) == null) { return false; }
+        }
+        return text.length() > 0;
+    }
 
     // GET /list -> { books: [{id, title, author}] }. filterType is
     // "author"/"series"/"collection" (with filterId), or null for all books.
@@ -305,14 +355,19 @@ module AbsApi {
     // and the build's API path are filled in when they are missing.
     function typedServer(text) {
         if (text == null) { return null; }
-        if (text.find("://") == null) { text = "https://" + text; }
+        var url = fullServer(text, "https://", apiPath());
+        if (url != null) { Application.Storage.setValue(Store.TYPED_SERVER, url); }
+        return url;
+    }
+    // A typed address with what it leaves out: the scheme and the path. Null
+    // when there is no server name in it.
+    function fullServer(text, scheme, path) {
+        if (text.find("://") == null) { text = scheme + text; }
         var at = text.find("://") + 3;
         var host = _noSlash(text.substring(at, text.length()));
         if (host.length() == 0) { return null; }
         text = text.substring(0, at) + host;
-        if (host.find("/") == null) { text = text + apiPath(); }
-        Application.Storage.setValue(Store.TYPED_SERVER, text);
-        return text;
+        return (host.find("/") == null) ? text + path : text;
     }
     // The other way round, for the keyboard and the menu: only what
     // typedServer() can't fill in. http:// stays, because it isn't the default.
@@ -338,6 +393,12 @@ module AbsApi {
         return url.substring(0, n);
     }
     function saveLogin(server, token) {
+        // The token goes to the download address too, so an address that belongs
+        // to another server must not outlive the change.
+        var old = Application.Storage.getValue(Store.SERVER);
+        if ((old != null) && !old.equals(_noSlash(server))) {
+            Application.Storage.deleteValue(Store.SYNC_SERVER);
+        }
         Application.Storage.setValue(Store.SERVER, _noSlash(server));
         Application.Storage.setValue(Store.TOKEN, token);
         Application.Storage.deleteValue(Store.TYPED_SERVER);
@@ -346,6 +407,7 @@ module AbsApi {
         Application.Storage.deleteValue(Store.SERVER);
         Application.Storage.deleteValue(Store.TOKEN);
         Application.Storage.deleteValue(Store.TYPED_SERVER);
+        Application.Storage.deleteValue(Store.SYNC_SERVER);
     }
     // Drop ONLY the login token, keeping the server URL. Used when ABS reports
     // the session is dead (401): isConfigured() flips false so the login flow

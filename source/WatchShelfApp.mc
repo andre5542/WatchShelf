@@ -15,6 +15,7 @@ class WatchShelfApp extends Application.AudioContentProviderApp {
         if (version != Versions.current) {
             var server = Application.Storage.getValue(Store.SERVER);
             var token = Application.Storage.getValue(Store.TOKEN);
+            var syncServer = Application.Storage.getValue(Store.SYNC_SERVER);
             // The proxy header rides along with the login for the same reason,
             // and more urgently: without it a user behind a reverse proxy
             // cannot reach the sidecar AT ALL, so dropping it on a version bump
@@ -25,6 +26,7 @@ class WatchShelfApp extends Application.AudioContentProviderApp {
             Media.resetContentCache();
             if (server != null) { Application.Storage.setValue(Store.SERVER, server); }
             if (token != null) { Application.Storage.setValue(Store.TOKEN, token); }
+            if (syncServer != null) { Application.Storage.setValue(Store.SYNC_SERVER, syncServer); }
             if (proxyName != null) { Application.Storage.setValue(Store.PROXY_NAME, proxyName); }
             if (proxyValue != null) { Application.Storage.setValue(Store.PROXY_VALUE, proxyValue); }
             Application.Storage.setValue(Store.APP_VERSION, Versions.current);

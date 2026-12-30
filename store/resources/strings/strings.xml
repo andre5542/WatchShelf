@@ -105,6 +105,12 @@
     <!-- progress-conflict diagnostic (issue #61); only shown if it ever fires -->
     <string id="progressConflicts">Progress conflicts</string>
 
+    <!-- optional address for downloads (see source/SyncAddress.mc) -->
+    <string id="syncAddress">Download address</string>
+    <string id="syncAddressNone">Same as sign-in</string>
+    <string id="syncAddressField">Download address\n(empty = same\nas sign-in)</string>
+    <string id="syncAddressSaved">Saved</string>
+
     <!-- optional reverse-proxy auth header (see source/ProxyHeader.mc) -->
     <string id="proxyHeader">Proxy header</string>
     <string id="proxyNotSet">Not set</string>

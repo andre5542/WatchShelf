@@ -37,6 +37,9 @@ module Store {
     // keyboard: serverUrl() never reads it, so an unproven address can't hide
     // the one set on the phone.
     const TYPED_SERVER = "absTypedServer";
+    // Optional second address for the same server, used only while syncing (see
+    // AbsApi.sidecarBase).
+    const SYNC_SERVER = "absSyncServer";
     // Optional reverse-proxy credential, set on-watch (see ProxyHeader.mc).
     // A proxy in front of the sidecar can require this header before it
     // forwards anything, so the sidecar can be exposed without being open to

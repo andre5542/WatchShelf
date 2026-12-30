@@ -98,6 +98,13 @@ class DownloadedMenuDelegate extends WatchUi.Menu2InputDelegate {
             return;
         }
 
+        // "Download address" -> set/clear the address a sync uses. The row is
+        // handed over for the same reason as the proxy header's below.
+        if ((id instanceof Toybox.Lang.String) && id.equals("syncaddress")) {
+            SyncAddress.start(item);
+            return;
+        }
+
         // "Proxy header" -> set/clear the optional reverse-proxy credential.
         // The row itself is handed over so its subtitle can be refreshed in
         // place when the flow saves.
