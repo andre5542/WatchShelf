@@ -13,8 +13,8 @@ Both use Storyteller's own position sync, so the phone app, the Kindle plugin, a
 
 ## Watch
 
-- `Sign in with code` (0.2.0): the watch shows a short code, and you approve it on the server's `/device` page from your phone. It needs Storyteller+ and an address that the watch already has, so a new cable install cannot use it for the first sign-in.
-- The default address is `http://storyteller.local:8001/api/watch` (0.2.0). It only works in the simulator, because a real watch needs an HTTPS address.
+- `Sign in with code` (0.2.0): the watch shows a short code, and you approve it on the server's `/device` page from your phone. It needs Storyteller+. From 0.3.2, the watch first asks for the server address if it has none, so a new cable install can use it too.
+- The default address is `http://storyteller.local:8001/api/watch` (0.2.0). It only works in the simulator, because a real watch needs an HTTPS address. The watch keyboard opens with it, so you can type over it.
 
 ## Store build
 

@@ -4,7 +4,7 @@ This Garmin watch app downloads audiobooks from your own [Storyteller](https://g
 
 It is a fork of [WatchShelf](https://github.com/JediBrooker/WatchShelf) (MIT), which does the same for Audiobookshelf. The watch app stays as close to upstream as possible, so most of the Storyteller code runs on the server.
 
-The app is an alpha, version 0.3.1, and it has not run on a real watch yet. In Garmin's simulator, a book synced and played, and its position went both ways. The first upload to the Connect IQ Store is also not done.
+The app is an alpha, version 0.3.2, and it has not run on a real watch yet. In Garmin's simulator, a book synced and played, and its position went both ways. The first upload to the Connect IQ Store is also not done.
 
 - [Install the app](docs/storyteller-install.md)
 - [First test on a real watch](docs/first-real-watch-test.md)
