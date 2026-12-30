@@ -190,6 +190,7 @@ class LoginView extends WatchUi.View {
     function onLogin(code, data) {
         if (code == 200 && data != null && data["user"] != null && data["user"]["token"] != null) {
             AbsApi.saveLogin(mCreds.server, data["user"]["token"]);
+            AbsApi.saveDownload(data["download"]);
             WatchUi.switchToView(new LibraryView(), new LibraryViewDelegate(), WatchUi.SLIDE_LEFT);
         } else {
             mState = 99;
@@ -417,6 +418,7 @@ class CodeLoginView extends WatchUi.View {
             stopTimer();
             mState = CodeState.DONE;
             AbsApi.saveLogin(mServer, data["user"]["token"]);
+            AbsApi.saveDownload(data["download"]);
             // Covered: onShow leaves instead, so this never replaces the view
             // that is on top.
             if (!mHidden) { leave(); }

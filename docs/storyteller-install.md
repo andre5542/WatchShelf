@@ -53,10 +53,12 @@ Open the address in your phone's browser, with `/api/watch/health` at the end fo
 This keeps the server private, but nobody has downloaded a book this way on a 255 yet. It needs version 0.3.4, the Storyteller+ app on an Android phone, and its Tailscale relay turned on.
 
 1. In step 4, type `http://127.0.0.1:8001` as the address. It is the relay on your phone, and the watch accepts plain `http://` there.
-2. After the sign-in, open `StoryShelf alpha` in `Music Providers` again and choose `Download address`.
-3. Type the address of your server on your home network, for example `192.168.1.20:8001`. The watch adds `http://` before an IP address.
+2. After the sign-in, open `StoryShelf alpha` in `Music Providers` again and look at `Download address`. From version 0.3.5, a server that supports it fills in its home address.
+3. If it says `Same as sign-in`, choose it and type the address of your server on your home network, for example `192.168.1.20:8001`. The watch adds `http://` before an IP address.
 
-Downloads and position syncs then work only on your home Wi-Fi. Plain `http://` is not encrypted, so anyone on that Wi-Fi could read the watch's sign-in token.
+In Docker, the server does not know its home address. Set `WATCH_HOME_URL` to it, for example `http://192.168.1.20:8001`, then sign in again on the watch.
+
+Downloads and position syncs then work only on your home Wi-Fi. Plain `http://` is not encrypted, so anyone on that Wi-Fi could read what the watch sends. With a server that supports it, that is a token that only fetches audio and exchanges positions. With an older server, it is the watch's sign-in token.
 
 ## 3. Copy the app to the watch (Windows)
 
