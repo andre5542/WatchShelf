@@ -1,10 +1,13 @@
 # WatchShelf for Storyteller (work in progress)
 
-This Garmin watch app downloads audiobooks from your own [Storyteller](https://github.com/andre5542/storyteller) server and plays them offline. Your position syncs with the phone app, KOReader, and CrossInk. The store build is for the Forerunner 255 Music and the Forerunner 255S Music.
+This Garmin watch app is made to download audiobooks from your own [Storyteller](https://github.com/andre5542/storyteller) server and play them offline. Your position syncs with the phone app, KOReader, and CrossInk. The store build is for the Forerunner 255 Music and the Forerunner 255S Music.
 
 It is a fork of [WatchShelf](https://github.com/JediBrooker/WatchShelf) (MIT), which does the same for Audiobookshelf. The watch app stays as close to upstream as possible, so most of the Storyteller code runs on the server.
 
-The app is an alpha, version 0.3.3, and it has opened on a real 255S Music, but nobody has signed in or synced there yet. In Garmin's simulator, a book synced and played, and its position went both ways. The first upload to the Connect IQ Store is also not done.
+> [!WARNING]
+> You cannot listen to a book on a real watch yet. On a Forerunner 255S Music, the sign-in and the book list work through the phone's relay, but every download fails.
+
+In Garmin's simulator, a book downloaded and played, and its position went both ways. The app is an alpha, and it is not in the Connect IQ Store yet.
 
 - [Install the app](docs/storyteller-install.md)
 - [First test on a real watch](docs/first-real-watch-test.md)
