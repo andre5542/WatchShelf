@@ -261,6 +261,10 @@ module AbsApi {
         return o;
     }
 
+    function isHealthy(code, data) {
+        return (code == 200) && (data instanceof Lang.String) && data.equals("ok");
+    }
+
     function login(server, username, password, cb) {
         Communications.makeWebRequest(
             _noSlash(server) + "/login",
@@ -284,8 +288,7 @@ module AbsApi {
             cb);
     }
     // The server the sign-in screens start from when none is saved yet. Each
-    // build sets it in its strings: storyteller.local for the Storyteller
-    // build, a bare https:// to type over for the Audiobookshelf one.
+    // build sets it in its strings.
     function defaultServer() {
         return WatchUi.loadResource(Rez.Strings.defaultServer);
     }
@@ -296,14 +299,43 @@ module AbsApi {
         if (v == null) { v = Application.Storage.getValue(Store.TYPED_SERVER); }
         return (v == null) ? defaultServer() : v;
     }
-    // Keep a typed address for startServer(), and hand it back ready to use.
-    // A missing scheme is the easiest slip on the character wheel, and a real
-    // watch accepts nothing but https:// anyway.
+    // Keep a typed address for startServer(), and hand it back ready to use, or
+    // null when nothing was typed. The reader only needs the server's name: a
+    // whole address rarely fits the system keyboard (see TextEntry), so https://
+    // and the build's API path are filled in when they are missing.
     function typedServer(text) {
-        if ((text == null) || (text.length() == 0)) { return defaultServer(); }
+        if (text == null) { return null; }
         if (text.find("://") == null) { text = "https://" + text; }
+        var at = text.find("://") + 3;
+        var host = _noSlash(text.substring(at, text.length()));
+        if (host.length() == 0) { return null; }
+        text = text.substring(0, at) + host;
+        if (host.find("/") == null) { text = text + apiPath(); }
         Application.Storage.setValue(Store.TYPED_SERVER, text);
         return text;
+    }
+    // The other way round, for the keyboard and the menu: only what
+    // typedServer() can't fill in. http:// stays, because it isn't the default.
+    function shortServer(url) {
+        if (url == null) { return ""; }
+        var bare = withoutPath(url);
+        if (bare != null) { url = bare; }
+        if (url.find("https://") == 0) { url = url.substring(8, url.length()); }
+        return url;
+    }
+    // Where the Storyteller+ server keeps the watch API; empty for the sidecar.
+    function apiPath() {
+        return WatchUi.loadResource(Rez.Strings.apiPath);
+    }
+    // The address without that path, or null when it doesn't end with it. The
+    // sidecar also works with the Storyteller build, and has no such path.
+    function withoutPath(url) {
+        var path = apiPath();
+        url = _noSlash(url);
+        var n = url.length() - path.length();
+        if ((path.length() == 0) || (n <= 0)
+                || !url.substring(n, url.length()).equals(path)) { return null; }
+        return url.substring(0, n);
     }
     function saveLogin(server, token) {
         Application.Storage.setValue(Store.SERVER, _noSlash(server));

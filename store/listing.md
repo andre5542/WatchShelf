@@ -34,7 +34,7 @@ the web reader.
 What you need:
 - A server running Storyteller+ (github.com/andre5542/storyteller), reachable
   from the watch's Wi-Fi at an https:// address with a valid certificate.
-- On the watch, enter that address followed by /api/watch.
+- On the watch, enter the name of that server. The app adds https:// and /api/watch.
 - A Forerunner 255 Music or Forerunner 255S Music.
 
 This app doesn't include any books.

@@ -224,14 +224,61 @@ function failedCodeSignInKeepsTheAddress(logger) {
 }
 
 (:test)
-function typedAddressGetsItsScheme(logger) {
+function serverNameIsEnough(logger) {
     var kept = FreshWatch.clear();
-    Test.assertEqual(AbsApi.typedServer("books.example.com/api/watch"),
-        "https://books.example.com/api/watch");
-    Test.assertEqual(AbsApi.typedServer("http://10.0.2.2:8001/api/watch"),
-        "http://10.0.2.2:8001/api/watch");
-    Test.assertEqual(AbsApi.typedServer(""), AbsApi.defaultServer());
+    var path = AbsApi.apiPath();
+    Test.assertEqual(AbsApi.typedServer("books.example.com"), "https://books.example.com" + path);
+    Test.assertEqual(AbsApi.typedServer("books.example.com/"), "https://books.example.com" + path);
+    Test.assertEqual(AbsApi.typedServer("http://10.0.2.2:8001"), "http://10.0.2.2:8001" + path);
+    // A path that was typed stays as it is.
+    Test.assertEqual(AbsApi.typedServer("https://example.com/books/api/watch"),
+        "https://example.com/books/api/watch");
+    // Nothing typed is not an address.
+    Test.assertMessage(AbsApi.typedServer("") == null, "empty");
+    Test.assertMessage(AbsApi.typedServer("https://") == null, "only a scheme");
+
+    // The keyboard opens with the short form, and it must lead back to the same
+    // address.
+    var short = AbsApi.shortServer("https://books.example.com" + path);
+    Test.assertEqual(short, "books.example.com");
+    Test.assertEqual(AbsApi.typedServer(short), "https://books.example.com" + path);
+    Test.assertEqual(AbsApi.shortServer("http://10.0.2.2:8001" + path), "http://10.0.2.2:8001");
+    Test.assertEqual(AbsApi.shortServer(AbsApi.defaultServer()), "");
     FreshWatch.restore(kept);
-    logger.debug("https:// is added when no scheme was typed");
+    logger.debug("a server's name is enough, and the keyboard shows no more than that");
+    return true;
+}
+
+// The system keyboard silently stops at 32 characters and cuts a starting text
+// to 31, so a text of that size must be finished on the wheel, never used as is.
+(:test)
+function fullKeyboardNeverPassesForAWholeAddress(logger) {
+    var kept = FreshWatch.clear();
+    var cut = "http://storyteller.local:8001/ap";
+    Test.assertEqual(cut.length(), TextEntry.KEYBOARD_MAX);
+
+    var view = new CodeLoginView();
+    new FieldDelegate(view, 0).onTextEntered(cut, true);
+    Test.assertEqual(view.state(), CodeState.ASK);
+    // The wheel hands over the whole text, whatever its length.
+    view.setField(0, cut + "i/watch");
+    Test.assertEqual(view.state(), CodeState.GET);
+    Test.assertEqual(view.server(), "http://storyteller.local:8001/api/watch");
+
+    // The same for the typed sign-in, where a long password was cut too.
+    var login = new LoginView();
+    new FieldDelegate(login, 0).onTextEntered("books.example.com", true);
+    new FieldDelegate(login, 1).onTextEntered("tester", true);
+    new FieldDelegate(login, 2).onTextEntered("0123456789012345678901234567890-", true);
+    Test.assertEqual(login.state(), 2);
+    login.setField(2, "0123456789012345678901234567890-longer");
+    Test.assertEqual(login.state(), 3);
+    Test.assertEqual(login.creds().password, "0123456789012345678901234567890-longer");
+
+    // Shorter, or longer than the old limit allows: complete.
+    Test.assertMessage(!TextEntry.mayBeCut("books.example.com"), "short text is whole");
+    Test.assertMessage(!TextEntry.mayBeCut(cut + "i"), "a newer keyboard goes past 32");
+    FreshWatch.restore(kept);
+    logger.debug("a full keyboard leads to the wheel, not to a broken address");
     return true;
 }

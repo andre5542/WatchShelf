@@ -1,6 +1,6 @@
 # First test on a real watch
 
-The app has only run in Garmin's simulator. Do these steps in order on a Forerunner 255 Music or 255S Music. If a step does not match, stop there and [write down what you saw](#if-a-step-does-not-match).
+On a real watch, the app has only been opened so far. Do these steps in order on a Forerunner 255 Music or 255S Music. If a step does not match, stop there and [write down what you saw](#if-a-step-does-not-match).
 
 ## Before you start
 
@@ -13,7 +13,7 @@ StoryShelf alpha is in the watch's list of music providers.
 
 ## 2. Sign in
 
-With Storyteller+, choose `Sign in with code` and type your address, with `/api/watch` at the end. The watch shows a short code and the address of your server's `/device` page. Open that page on your phone, sign in to Storyteller, and enter the code. The watch shows your library a few seconds later.
+With Storyteller+, choose `Sign in with code` and type your server's name, without `https://`. The watch shows a short code and the address of your server's `/device` page. Open that page on your phone, sign in to Storyteller, and enter the code. The watch shows your library a few seconds later.
 
 With the helper, choose `Type on watch`. After you type the address, the username, and the password, the watch shows your library.
 

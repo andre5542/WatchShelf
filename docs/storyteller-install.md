@@ -39,16 +39,18 @@ Point a subdomain at the server with your reverse proxy or a Cloudflare Tunnel. 
 
 | Server | Port | Address for the watch |
 |---|---|---|
-| Storyteller+ | 8001 | `https://storyteller.yourdomain.com/api/watch` |
-| Helper | 8081 | `https://watchshelf.yourdomain.com` |
+| Storyteller+ | 8001 | `storyteller.yourdomain.com` |
+| Helper | 8081 | `watchshelf.yourdomain.com` |
 
 With the helper, Storyteller itself does not have to be public.
 
-Open the address for the watch in your phone's browser, with `/health` at the end. It must show `ok`.
+The watch adds `https://` itself, and `/api/watch` for Storyteller+. `storyteller.local` does not work, because it has no trusted certificate.
+
+Open the address in your phone's browser, with `/api/watch/health` at the end for Storyteller+, or `/health` for the helper. It must show `ok`.
 
 ## 3. Copy the app to the watch (Windows)
 
-1. From [release 0.3.2](https://github.com/andre5542/WatchShelf/releases/tag/watch-v0.3.2), download `watch-app-fr255m.prg` for the 255 Music, or `watch-app-fr255sm.prg` for the 255S Music.
+1. From [release 0.3.3](https://github.com/andre5542/WatchShelf/releases/tag/watch-v0.3.3), download `watch-app-fr255m.prg` for the 255 Music, or `watch-app-fr255sm.prg` for the 255S Music.
 2. Connect the watch to the PC with its USB cable.
 3. In File Explorer, open the watch, then Internal Storage, then `GARMIN`, then `APPS`.
 4. Copy the file into `APPS`.
@@ -65,6 +67,8 @@ The app is named StoryShelf alpha. It has its own app id, so it does not replace
    - With the helper, choose `Type on watch`. Type the address from step 2, then your Storyteller username and password. The watch does not store the password.
 
 If you install from the store, you can enter the address on your phone first, in `Garmin Connect > StoryShelf alpha > Settings`. Then the watch does not ask for it.
+
+The watch keyboard stops at 32 characters. If your address is longer, the watch lets you add the rest one character at a time. When it is complete, press UP three times from `a` to reach `DONE`, then press Start.
 
 If no code comes, press Start to try again, change the address, or use a password.
 

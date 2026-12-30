@@ -38,7 +38,8 @@
     <string id="errItems">Could not load books</string>
     <string id="errDetail">Could not load book</string>
     <string id="errNoAudio">No audio in this book</string>
-    <string id="errNotWatchShelf">Not a watch API URL.\nUse your Storyteller+\naddress + /api/watch.</string>
+    <string id="errNotWatchShelf">No watch API there.\nCheck the address.</string>
+    <string id="errHttps">Use an https://\naddress with a\ntrusted certificate</string>
 
     <!-- settings labels (shown in Garmin Connect Mobile / Express) -->
     <string id="settingServerUrl">Server URL</string>
@@ -50,14 +51,16 @@
     <string id="logOut">Log out</string>
     <string id="loggingIn">Logging in...</string>
     <string id="loginFailed">Login failed</string>
-    <string id="fieldServer">Server URL</string>
+    <string id="fieldServer">Server address\n(no https://)</string>
+    <!-- added to a typed address that has no path (AbsApi.typedServer) -->
+    <string id="apiPath">/api/watch</string>
     <string id="fieldUser">Username</string>
     <string id="fieldPass">Password</string>
 
     <!-- on-watch character wheel, used where WatchUi.TextPicker is absent
          (vivoactive4/4s, venu/venud) - see source/TextEntry.mc -->
     <!-- sign-in with a device code (CodeLoginView in source/Login.mc) -->
-    <string id="defaultServer">http://storyteller.local:8001/api/watch</string>
+    <string id="defaultServer"></string>
     <string id="setupCode">Sign in with code</string>
     <string id="codeGetting">Getting a code...</string>
     <string id="codeOpen">On your phone, open</string>
@@ -65,7 +68,6 @@
     <string id="codeUnavailable">No sign-in code</string>
     <string id="codeDenied">Sign-in refused</string>
     <string id="codeNotOffered">This server has\nno code sign-in</string>
-    <string id="codeHttps">The address must\nstart with https://</string>
     <string id="codeOptions">Start: options</string>
     <string id="codeRetry">Try again</string>
     <string id="codeAddress">Change address</string>
@@ -115,6 +117,7 @@
     <string id="settingProxySecretPrompt">Shared secret your proxy checks</string>
 
     <string id="kbDone">DONE</string>
+    <string id="kbMore">Add the rest or DONE</string>
     <string id="kbDelete">DEL</string>
     <string id="allBooks">All books</string>
     <string id="continueListening">Continue listening</string>

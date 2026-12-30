@@ -36,6 +36,7 @@
     <string id="errDetail">Could not load book</string>
     <string id="errNoAudio">No audio in this book</string>
     <string id="errNotWatchShelf">Not a WatchShelf URL.\nUse your WatchShelf\naddress, not ABS.</string>
+    <string id="errHttps">Use an https://\naddress with a\ntrusted certificate</string>
 
     <!-- settings labels (shown in Garmin Connect Mobile / Express) -->
     <string id="settingServerUrl">WatchShelf URL</string>
@@ -48,6 +49,8 @@
     <string id="loggingIn">Logging in...</string>
     <string id="loginFailed">Login failed</string>
     <string id="fieldServer">WatchShelf URL</string>
+    <!-- added to a typed address that has no path (AbsApi.typedServer) -->
+    <string id="apiPath"></string>
     <string id="fieldUser">Username</string>
     <string id="fieldPass">Password</string>
 
@@ -62,7 +65,6 @@
     <string id="codeUnavailable">No sign-in code</string>
     <string id="codeDenied">Sign-in refused</string>
     <string id="codeNotOffered">This server has\nno code sign-in</string>
-    <string id="codeHttps">The address must\nstart with https://</string>
     <string id="codeOptions">Start: options</string>
     <string id="codeRetry">Try again</string>
     <string id="codeAddress">Change address</string>
@@ -112,6 +114,7 @@
     <string id="settingProxySecretPrompt">Shared secret your proxy checks</string>
 
     <string id="kbDone">DONE</string>
+    <string id="kbMore">Add the rest or DONE</string>
     <string id="kbDelete">DEL</string>
     <string id="allBooks">All books</string>
     <string id="continueListening">Continue listening</string>

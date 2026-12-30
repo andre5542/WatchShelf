@@ -47,6 +47,14 @@ module TextEntry {
     const ACT_MODE = 2;
     const ACTIONS  = 3;
 
+    // The system keyboard stops at 32 characters, and cuts a longer starting
+    // text to 31, both without a word (seen on a Forerunner 255S Music; SDK
+    // 9.2.0 raised the limit to 256, for newer firmware only). So a longer
+    // starting text goes to the wheel, and a text of exactly this size may have
+    // been cut short: see mayBeCut().
+    const KEYBOARD_START = 31;
+    const KEYBOARD_MAX = 32;
+
     // Longer than any realistic URL or passphrase, and bounded so a stuck
     // input cannot grow a String until the 512KB heap complains.
     const MAX_LEN = 128;
@@ -58,12 +66,29 @@ module TextEntry {
     // Open an editor for one login field. `owner` is the LoginView: it gets
     // setField(field, text) on accept and cancelFlow() on cancel, exactly as
     // the system keyboard path does, so the caller cannot tell which was used.
+    // An owner that also has fieldFull(field, text) gets that instead of
+    // setField when the text may be cut short; it then calls openMore() to let
+    // the reader finish it.
     function open(owner, field, initial, prompt, masked) {
-        if (hasSystemKeyboard()) {
+        if (hasSystemKeyboard() && (initial.length() <= KEYBOARD_START)) {
             WatchUi.pushView(new WatchUi.TextPicker(initial),
                 new FieldDelegate(owner, field), WatchUi.SLIDE_LEFT);
             return;
         }
+        openWheel(owner, field, initial, prompt, masked);
+    }
+
+    // Finish on the wheel a text that filled the system keyboard.
+    function openMore(owner, field, text, masked) {
+        openWheel(owner, field, text, WatchUi.loadResource(Rez.Strings.kbMore), masked);
+    }
+
+    // Longer than KEYBOARD_MAX means this keyboard has the newer, higher limit.
+    function mayBeCut(text) {
+        return (text.length() >= KEYBOARD_START) && (text.length() <= KEYBOARD_MAX);
+    }
+
+    function openWheel(owner, field, initial, prompt, masked) {
         var view = new CharPickerView(prompt, initial, masked);
         WatchUi.pushView(view, new CharPickerDelegate(view, owner, field),
             WatchUi.SLIDE_LEFT);
@@ -84,7 +109,11 @@ class FieldDelegate extends WatchUi.TextPickerDelegate {
         mField = field;
     }
     function onTextEntered(text, changed) {
-        mOwner.setField(mField, text);
+        if ((mOwner has :fieldFull) && TextEntry.mayBeCut(text)) {
+            mOwner.fieldFull(mField, text);
+        } else {
+            mOwner.setField(mField, text);
+        }
         return true;
     }
     function onCancel() {

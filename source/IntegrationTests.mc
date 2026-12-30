@@ -197,7 +197,7 @@ function loginFlowCollectsAllThreeFields(logger) {
     // State 3 is "all fields in hand, submit" - reaching it means the flow
     // advanced through every field rather than stalling on one.
     Test.assertEqual(view.state(), 3);
-    Test.assertEqual(view.creds().server, "https://shelf.example.com");
+    Test.assertEqual(view.creds().server, "https://shelf.example.com" + AbsApi.apiPath());
     Test.assertEqual(view.creds().username, "tester");
     Test.assertEqual(view.creds().password, "hunter2");
 
