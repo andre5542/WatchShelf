@@ -1,39 +1,16 @@
 # WatchShelf for Storyteller (work in progress)
 
-**Goal:** a Garmin watch app that downloads and plays audiobooks from a
-self-hosted [Storyteller](https://github.com/andre5542/storyteller)
-server, offline, with listening position kept in sync with Storyteller's
-standard sync (so the phone app, KOReader and CrossInk pick up where the
-watch stopped). First target: **Forerunner 255 Music** (`fr255m`).
+This Garmin watch app downloads audiobooks from your own [Storyteller](https://github.com/andre5542/storyteller) server and plays them offline. Your position syncs with the phone app, KOReader, and CrossInk. The store build is for the Forerunner 255 Music and the Forerunner 255S Music.
 
-This is a fork of [WatchShelf](https://github.com/JediBrooker/WatchShelf)
-(MIT), which does the same for Audiobookshelf. The watch app is kept as
-close to upstream as possible; the Storyteller support goes into the
-sidecar (the small helper server the watch talks to).
+It is a fork of [WatchShelf](https://github.com/JediBrooker/WatchShelf) (MIT), which does the same for Audiobookshelf. The watch app stays as close to upstream as possible, so most of the Storyteller code runs on the server.
 
-**Current state (December 21, 2026): store alpha built, not yet on a real watch.**
+The app is an alpha, version 0.3.1, and it has not run on a real watch yet. In Garmin's simulator, a book synced and played, and its position went both ways. The first upload to the Connect IQ Store is also not done.
 
-- **Server side:** Storyteller+ (the Storyteller fork) serves the watch's API
-  itself at `/api/watch`, so no helper container is needed with it. The
-  sidecar's Storyteller backend (`BACKEND=storyteller`) still works for a
-  standard Storyteller server.
-- **Sign-in:** **Sign in with code**: the watch shows a short code, you approve
-  it on the server's `/device` page from your phone, and nothing is typed on
-  the watch. The default address is `http://storyteller.local:8001/api/watch`;
-  typing an address with a username and password still works.
-- **Store build:** **StoryShelf alpha**, version 0.3.0, for the Forerunner 255
-  Music. Every merge to `main` builds and signs it and attaches `watch-app.iq`
-  to a GitHub release (`watch-v0.3.0`). See `docs/store-release.md`.
-- **Tested:** in Garmin's simulator, against a stand-in Storyteller, a book
-  synced, played, and its position went both ways. The sidecar's tests run on
-  every pull request.
-- **Not done yet:** a run on a real watch against a real server, and the first
-  upload to the Connect IQ Store, from the owner's Garmin account.
-
-What this fork adds over upstream: [docs/fork-changes.md](docs/fork-changes.md).
-Install steps: [docs/storyteller-install.md](docs/storyteller-install.md).
-First test on a real watch, step by step: [docs/first-real-watch-test.md](docs/first-real-watch-test.md).
-The plan and the route mapping: [docs/storyteller-plan.md](docs/storyteller-plan.md).
+- [Install the app](docs/storyteller-install.md)
+- [First test on a real watch](docs/first-real-watch-test.md)
+- [What this fork adds](docs/fork-changes.md)
+- [Release a new version](docs/store-release.md)
+- [How the Storyteller support works](docs/storyteller-plan.md)
 
 ---
 
