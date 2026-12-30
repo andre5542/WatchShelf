@@ -66,6 +66,8 @@ module Login {
 class LoginView extends WatchUi.View {
     private var mState;   // 0 server, 1 username, 2 password, 3 submit, 4 waiting, 99 error
     private var mCreds;
+    private var mPart;    // text that filled the keyboard, to finish on the wheel
+    private var mBare;    // address being tried without the API path, or null
     private var mMessage;
     private var mTimer;
 
@@ -74,12 +76,17 @@ class LoginView extends WatchUi.View {
         mState = 0;
         mCreds = new LoginCreds();
         mCreds.server = AbsApi.startServer();
+        mPart = null;
+        mBare = null;
         mMessage = "";
         mTimer = null;
     }
 
     // Skip the address field: it was already entered for a sign-in code.
-    function useServer(server) { setField(0, server); }
+    function useServer(server) {
+        mCreds.server = server;
+        mState = 1;
+    }
 
     // Runs on first show and each time a keyboard closes.
     function onShow() {
@@ -102,13 +109,22 @@ class LoginView extends WatchUi.View {
     }
 
     function onHealth(code, data) {
-        if (code == 200 && (data instanceof Toybox.Lang.String) && data.equals("ok")) {
+        if (AbsApi.isHealthy(code, data)) {
+            if (mBare != null) { mCreds.server = mBare; }
             AbsApi.login(mCreds.server, mCreds.username, mCreds.password, method(:onLogin));
-        } else {
-            mState = 99;
-            mMessage = Errors.message(Rez.Strings.errNotWatchShelf, code);
-            WatchUi.requestUpdate();
+            return;
         }
+        // A sidecar answers at the bare address, without the API path.
+        if ((mBare == null) && Errors.answered(code)) {
+            mBare = AbsApi.withoutPath(mCreds.server);
+            if (mBare != null) {
+                AbsApi.checkHealth(mBare, method(:onHealth));
+                return;
+            }
+        }
+        mState = 99;
+        mMessage = Errors.address(mCreds.server, code);
+        WatchUi.requestUpdate();
     }
 
     function onHide() {
@@ -127,8 +143,12 @@ class LoginView extends WatchUi.View {
     function openField() {
         mTimer = null;
         if (mState > 2) { return; }
+        if (mPart != null) {
+            TextEntry.openMore(self, mState, mPart, mState == 2);
+            return;
+        }
         var initial = "";
-        if (mState == 0) { initial = mCreds.server; }
+        if (mState == 0) { initial = AbsApi.shortServer(mCreds.server); }
         else if (mState == 1) { initial = mCreds.username; }
         TextEntry.open(self, mState, initial, labelFor(mState), mState == 2);
     }
@@ -145,9 +165,17 @@ class LoginView extends WatchUi.View {
     function state() { return mState; }
     function creds() { return mCreds; }
 
+    // The keyboard was full, so the text may be cut short: ask for the rest.
+    function fieldFull(field, text) { mPart = text; }
+
     // Called by a FieldDelegate when a field is confirmed.
     function setField(field, text) {
-        if (field == 0) { mCreds.server = AbsApi.typedServer(text); }
+        mPart = null;
+        if (field == 0) {
+            var server = AbsApi.typedServer(text);
+            if (server == null) { return; }   // nothing typed: ask again
+            mCreds.server = server;
+        }
         else if (field == 1) { mCreds.username = text; }
         else if (field == 2) { mCreds.password = text; }
         mState = field + 1;
@@ -196,6 +224,7 @@ module CodeState {
 class CodeLoginView extends WatchUi.View {
     private var mState;
     private var mServer;
+    private var mPart;      // address that filled the keyboard, to finish on the wheel
     private var mDeviceCode;
     private var mCode;
     private var mUrl;
@@ -210,6 +239,7 @@ class CodeLoginView extends WatchUi.View {
         View.initialize();
         mState = (AbsApi.serverUrl() == null) ? CodeState.ASK : CodeState.GET;
         mServer = AbsApi.startServer();
+        mPart = null;
         mDeviceCode = null;
         mCode = null;
         mUrl = null;
@@ -265,19 +295,29 @@ class CodeLoginView extends WatchUi.View {
 
     function openKeyboard() {
         mTimer = null;
-        TextEntry.open(self, 0, mServer,
+        if (mPart != null) {
+            TextEntry.openMore(self, 0, mPart, false);
+            return;
+        }
+        TextEntry.open(self, 0, AbsApi.shortServer(mServer),
             WatchUi.loadResource(Rez.Strings.fieldServer), false);
     }
 
     // TextEntry callbacks - same contract LoginView implements. onShow runs
     // next, once the keyboard has closed, and acts on the new state.
     function setField(field, text) {
-        mServer = AbsApi.typedServer(text);
+        mPart = null;
+        var server = AbsApi.typedServer(text);
+        if (server == null) { return; }   // nothing typed: ask again
+        mServer = server;
         mState = CodeState.GET;
     }
+    // The keyboard was full, so the address may be cut short: ask for the rest.
+    function fieldFull(field, text) { mPart = text; }
     // One step back: to the error whose address was being corrected, or to the
     // set-up menu when this was the first question.
     function cancelFlow() {
+        mPart = null;
         if (mError == null) { mState = CodeState.CANCELLED; return; }
         mState = CodeState.FAILED;
         mMessage = mError;
@@ -313,30 +353,46 @@ class CodeLoginView extends WatchUi.View {
             startPolling((interval == null) ? 5 : interval);
         } else if ((code == 404) || (code == 405) || (code == -400)) {
             // Something answered, but not with a code. Either the address is
-            // wrong (often /api/watch is missing) or the server is a helper
-            // without code sign-in. /health tells the two apart.
+            // wrong or the server is a helper without code sign-in. /health
+            // tells the two apart.
             mBusy = true;
             AbsApi.checkHealth(mServer, method(:onHealth));
-        } else if (code == -1001) {
-            fail(WatchUi.loadResource(Rez.Strings.codeHttps) + "\n(" + code + ")");
-        } else {
+        } else if (code == 200) {
             fail(Errors.message(Rez.Strings.codeUnavailable, code));
+        } else {
+            fail(Errors.address(mServer, code));
         }
     }
 
     function onHealth(code, data) {
         mBusy = false;
         if (mHidden) { return; }
-        mNoCodes = (code == 200) && (data instanceof Toybox.Lang.String) && data.equals("ok");
-        if (mNoCodes) {
-            fail(WatchUi.loadResource(Rez.Strings.codeNotOffered));
-        } else if ((code == -400) || ((code > 0) && (code < 500))) {
-            // Not Errors.message: it words -400 as "not responding", and this
-            // server did respond.
-            fail(WatchUi.loadResource(Rez.Strings.errNotWatchShelf) + "\n(" + code + ")");
+        var bare = AbsApi.withoutPath(mServer);
+        if (AbsApi.isHealthy(code, data)) {
+            noCodesHere();
+        } else if (Errors.answered(code) && (bare != null)) {
+            // A helper answers at the bare address, without the API path.
+            mBusy = true;
+            AbsApi.checkHealth(bare, method(:onBareHealth));
         } else {
-            fail(Errors.message(Rez.Strings.codeUnavailable, code));
+            fail(Errors.address(mServer, code));
         }
+    }
+
+    function onBareHealth(code, data) {
+        mBusy = false;
+        if (mHidden) { return; }
+        if (AbsApi.isHealthy(code, data)) {
+            mServer = AbsApi.withoutPath(mServer);
+            noCodesHere();
+        } else {
+            fail(Errors.address(mServer, code));
+        }
+    }
+
+    function noCodesHere() {
+        mNoCodes = true;
+        fail(WatchUi.loadResource(Rez.Strings.codeNotOffered));
     }
 
     function startPolling(seconds) {
@@ -409,6 +465,20 @@ class CodeLoginView extends WatchUi.View {
         return (i == null) ? url : url.substring(i + 3, url.length());
     }
 
+    // A long server name doesn't fit one line, and it has to be read to be
+    // opened: break it after the last dot or slash that fits.
+    function twoLines(dc, text, width) {
+        if (dc.getTextWidthInPixels(text, Graphics.FONT_XTINY) <= width) { return text; }
+        for (var i = text.length() - 1; i > 0; --i) {
+            var c = text.substring(i - 1, i);
+            if ((c.equals(".") || c.equals("/")) && (dc.getTextWidthInPixels(
+                    text.substring(0, i), Graphics.FONT_XTINY) <= width)) {
+                return text.substring(0, i) + "\n" + text.substring(i, text.length());
+            }
+        }
+        return text;
+    }
+
     function onUpdate(dc) {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
@@ -424,10 +494,11 @@ class CodeLoginView extends WatchUi.View {
             }
             return;
         }
-        dc.drawText(w / 2, h * 22 / 100, Graphics.FONT_XTINY,
+        dc.drawText(w / 2, h * 20 / 100, Graphics.FONT_XTINY,
             WatchUi.loadResource(Rez.Strings.codeOpen), just);
-        dc.drawText(w / 2, h * 36 / 100, Graphics.FONT_XTINY, mUrl, just);
-        dc.drawText(w / 2, h * 50 / 100, Graphics.FONT_XTINY,
+        dc.drawText(w / 2, h * 36 / 100, Graphics.FONT_XTINY,
+            twoLines(dc, mUrl, w * 88 / 100), just);
+        dc.drawText(w / 2, h * 52 / 100, Graphics.FONT_XTINY,
             WatchUi.loadResource(Rez.Strings.codeEnter), just);
         dc.drawText(w / 2, h * 66 / 100, Graphics.FONT_MEDIUM, mCode, just);
     }
@@ -480,7 +551,7 @@ class CodeOptionsMenu extends WatchUi.Menu2 {
         } else {
             add(Rez.Strings.codeRetry, null, "retry");
         }
-        add(Rez.Strings.codeAddress, view.shortUrl(view.server()), "address");
+        add(Rez.Strings.codeAddress, AbsApi.shortServer(view.server()), "address");
         if (!view.noCodes()) {
             add(Rez.Strings.codePassword, null, "password");
         }

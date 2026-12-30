@@ -31,7 +31,7 @@ A position in Storyteller is a file name and a time, such as `Part%2001.mp3#t=96
 
 Only Storyteller+ has this. `POST /device/start` gives a short code, and the watch shows it with the address of the server's `/device` page. The watch then asks `POST /device/token` every few seconds until you approve the code on your phone. A code lasts 15 minutes, and then the watch gets a new one.
 
-If the server gives no code, Start opens the typed sign-in. That sign-in asks for the address, the username, and the password, and it saves the address only when the sign-in succeeds. So a new cable install must sign in once with a password.
+If the watch has no server address, it asks for one before the code. You type the server's name, and the watch adds `https://` and `/api/watch`. If there is no watch API at that address, the watch tries it without `/api/watch`, because the helper has no such path. It saves the address as its server only when the sign-in succeeds, and until then it only uses it to fill in the keyboard again. If the server gives no code, Start offers to try again, change the address, or use a password.
 
 ## Books that are one .m4b file
 

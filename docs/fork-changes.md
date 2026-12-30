@@ -2,7 +2,7 @@
 
 [WatchShelf](https://github.com/JediBrooker/WatchShelf) is a Garmin audiobook app for Audiobookshelf. This fork makes it play audiobooks from a [Storyteller](https://github.com/andre5542/storyteller) server. The [install steps](storyteller-install.md) are on their own page.
 
-The app is an untested alpha. It ran in Garmin's simulator with a stand-in Storyteller server, but not on a real watch. A test also sends the watch's requests to the real Storyteller+ server. Each item below names the first release that has it.
+The app is an untested alpha. It ran in Garmin's simulator with a stand-in Storyteller server. On a real 255S Music it has opened, but nobody has signed in or synced there yet. A test also sends the watch's requests to the real Storyteller+ server. Each item below names the first release that has it.
 
 ## Server
 
@@ -13,8 +13,8 @@ Both use Storyteller's own position sync, so the phone app, the Kindle plugin, a
 
 ## Watch
 
-- `Sign in with code` (0.2.0): the watch shows a short code, and you approve it on the server's `/device` page from your phone. It needs Storyteller+ and an address that the watch already has, so a new cable install cannot use it for the first sign-in.
-- The default address is `http://storyteller.local:8001/api/watch` (0.2.0). It only works in the simulator, because a real watch needs an HTTPS address.
+- `Sign in with code` (0.2.0): the watch shows a short code, and you approve it on the server's `/device` page from your phone. It needs Storyteller+. From 0.3.2, the watch first asks for the server address if it has none, so a new cable install can use it too.
+- You only type the server's name (0.3.3). The watch adds `https://` and `/api/watch`. The keyboard of a 255 stops at 32 characters, so the watch asks for the rest of a longer address or password. The default address is gone, because a real watch refuses plain `http://`.
 
 ## Store build
 

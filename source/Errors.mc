@@ -39,6 +39,26 @@ module Errors {
         return base + "\n(" + code + ")";
     }
 
+    // True when some server replied, even if not with what was asked for.
+    function answered(code) {
+        return (code == -400) || ((code > 0) && (code < 500));
+    }
+
+    // Why the typed address didn't lead to the watch API. -1001 is the watch
+    // refusing plain http://. A .local name can't have a trusted certificate,
+    // so it fails in less obvious ways, and the advice is the same.
+    function address(server, code) {
+        if ((code == -1001) || ((code != -104) && !answered(code)
+                && (server.find(".local") != null))) {
+            return WatchUi.loadResource(Rez.Strings.errHttps) + "\n(" + code + ")";
+        }
+        if (answered(code)) {
+            // Not message(): it words -400 as "not responding".
+            return WatchUi.loadResource(Rez.Strings.errNotWatchShelf) + "\n(" + code + ")";
+        }
+        return message(Rez.Strings.errNotWatchShelf, code);
+    }
+
     // Audio-transfer-specific wording. These codes are otherwise collapsed by
     // the native player into an opaque "Transfer failed" screen on some
     // firmware, so SyncDelegate persists this text for foreground inspection.
