@@ -1,6 +1,6 @@
 # Install on a Forerunner 255 Music or 255S Music
 
-You need an address for your server that the watch accepts, and then the app on the watch. A real watch only accepts an `https://` address on port 443 with a trusted certificate. It refuses plain `http://` and self-signed certificates.
+You need an address for your server that the watch accepts, and then the app on the watch. A real watch only accepts an `https://` address on port 443 with a trusted certificate. It refuses self-signed certificates, and plain `http://` for the sign-in, except to the phone itself.
 
 ## 1. Prepare the server
 
@@ -48,9 +48,23 @@ The watch adds `https://` itself, and `/api/watch` for Storyteller+. `storytelle
 
 Open the address in your phone's browser, with `/api/watch/health` at the end for Storyteller+, or `/health` for the helper. It must show `ok`.
 
+### Without an HTTPS address (a test)
+
+This keeps the server private, but nobody has played a whole book this way on a 255 yet. On a 255S Music, a download starts. It needs version 0.3.4, the Storyteller+ app on an Android phone, and its Tailscale relay turned on.
+
+1. In step 4, type `http://127.0.0.1:8001` as the address. It is the relay on your phone, and the watch accepts plain `http://` there.
+2. After the sign-in, open `StoryShelf alpha` in `Music Providers` again and choose `Download address`.
+3. Type the address of your server on your home network, for example `192.168.1.20:8001`. The watch adds `http://` before an IP address.
+
+Type the IP address, not a name such as `storyteller.local`. The watch did not reach a `.local` name over Wi-Fi in our test. In your router, reserve the IP address for the server, so that it does not change.
+
+If a download fails, correct the address, then choose `Sync now` in the same menu.
+
+Downloads and position syncs then work only on your home Wi-Fi. Plain `http://` is not encrypted, so anyone on that Wi-Fi could read the watch's sign-in token.
+
 ## 3. Copy the app to the watch (Windows)
 
-1. From [release 0.3.3](https://github.com/andre5542/WatchShelf/releases/tag/watch-v0.3.3), download `watch-app-fr255m.prg` for the 255 Music, or `watch-app-fr255sm.prg` for the 255S Music.
+1. From [release 0.3.4](https://github.com/andre5542/WatchShelf/releases/tag/watch-v0.3.4), download `watch-app-fr255m.prg` for the 255 Music, or `watch-app-fr255sm.prg` for the 255S Music.
 2. Connect the watch to the PC with its USB cable.
 3. In File Explorer, open the watch, then Internal Storage, then `GARMIN`, then `APPS`.
 4. Copy the file into `APPS`.

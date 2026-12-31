@@ -2,7 +2,7 @@
 
 [WatchShelf](https://github.com/JediBrooker/WatchShelf) is a Garmin audiobook app for Audiobookshelf. This fork makes it play audiobooks from a [Storyteller](https://github.com/andre5542/storyteller) server. The [install steps](storyteller-install.md) are on their own page.
 
-The app is an alpha. It ran in Garmin's simulator with a stand-in Storyteller server. On a real 255S Music, the sign-in and the book list work, but downloads fail. A test also sends the watch's requests to the real Storyteller+ server. Each item below names the first release that has it.
+The app is an alpha. It ran in Garmin's simulator with a stand-in Storyteller server. On a real 255S Music, the sign-in and the book list work, and a download starts with a `Download address` (0.3.4). Nobody has played a whole book there yet. A test also sends the watch's requests to the real Storyteller+ server. Each item below names the first release that has it.
 
 ## Server
 
@@ -14,7 +14,8 @@ Both use Storyteller's own position sync, so the phone app, the Kindle plugin, a
 ## Watch
 
 - `Sign in with code` (0.2.0): the watch shows a short code, and you approve it on the server's `/device` page from your phone. It needs Storyteller+. From 0.3.2, the watch first asks for the server address if it has none, so a new cable install can use it too.
-- You only type the server's name (0.3.3). The watch adds `https://` and `/api/watch`. The keyboard of a 255 stops at 32 characters, so the watch asks for the rest of a longer address or password. The default address is gone, because a real watch refuses plain `http://`.
+- You only type the server's name (0.3.3). The watch adds `https://` and `/api/watch`. The keyboard of a 255 stops at 32 characters, so the watch asks for the rest of a longer address or password. The default address is gone, because a real watch refuses plain `http://` for the sign-in, except to the phone itself.
+- [`Download address`](images/download-address.png) (0.3.4, a test): an optional second address for the same server. The watch uses it for everything that a sync sends, and the sign-in address for the rest. If a download fails, `Last sync failed` shows the part, the address, and the code.
 
 ## Store build
 

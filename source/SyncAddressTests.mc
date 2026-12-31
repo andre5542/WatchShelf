@@ -1,0 +1,176 @@
+using Toybox.Application;
+using Toybox.Communications;
+using Toybox.Test;
+
+// The optional download address: used for everything a sync sends, and for
+// nothing else.
+(:test)
+module SyncAddressFixtures {
+    const MAIN = "https://books.example.com/api";
+    const HOME = "http://192.168.1.20:8001";
+    function clear() {
+        AbsApi.logout();
+        AbsApi.syncing = false;
+        PodcastFixtures.clear();
+    }
+    // What saveSyncServer makes of `text`, with the sign-in address `main`.
+    function saved(main, text) {
+        AbsApi.logout();
+        if (main != null) { AbsApi.saveLogin(main, "t"); }
+        AbsApi.saveSyncServer(text);
+        return AbsApi.syncServer();
+    }
+}
+
+(:test)
+function syncAddressFillsInWhatIsLeftOut(logger) {
+    var main = "https://books.example.com" + AbsApi.apiPath();
+    var path = AbsApi.apiPath();
+    // An IP address can't have a trusted certificate, a name can.
+    Test.assertEqual(SyncAddressFixtures.saved(main, "192.168.1.20:8001"), "http://192.168.1.20:8001" + path);
+    Test.assertEqual(SyncAddressFixtures.saved(main, "192.168.1.20"), "http://192.168.1.20" + path);
+    Test.assertEqual(SyncAddressFixtures.saved(main, "home.example.com"), "https://home.example.com" + path);
+    Test.assertEqual(SyncAddressFixtures.saved(main, "3com.example.com"), "https://3com.example.com" + path);
+    // A typed scheme or path stays.
+    Test.assertEqual(SyncAddressFixtures.saved(main, "https://192.168.1.20"), "https://192.168.1.20" + path);
+    Test.assertEqual(SyncAddressFixtures.saved(main, "http://nas:8001/x/"), "http://nas:8001/x");
+    Test.assertEqual(SyncAddressFixtures.saved(null, "192.168.1.20:8001"), "http://192.168.1.20:8001" + path);
+    // Nothing typed turns it off.
+    AbsApi.saveSyncServer("192.168.1.20");
+    AbsApi.saveSyncServer("");
+    Test.assertMessage(AbsApi.syncServer() == null, "cleared");
+    SyncAddressFixtures.clear();
+    return true;
+}
+
+(:test)
+function syncAddressShowsWhatWasTyped(logger) {
+    var main = "https://books.example.com" + AbsApi.apiPath();
+    var typed = ["192.168.1.20:8001", "home.example.com", "http://nas:8001"];
+    for (var i = 0; i < typed.size(); ++i) {
+        SyncAddressFixtures.saved(main, typed[i]);
+        Test.assertEqual(AbsApi.shortSyncServer(), typed[i]);
+        Test.assertEqual(SyncAddress.summary(), typed[i]);
+    }
+    AbsApi.saveSyncServer("");
+    Test.assertEqual(AbsApi.shortSyncServer(), "");
+    SyncAddressFixtures.clear();
+    return true;
+}
+
+(:test)
+function syncAddressIsUsedForTheSyncOnly(logger) {
+    SyncResumeFixtures.queueManual();
+    AbsApi.saveLogin(SyncAddressFixtures.MAIN, "t");
+    Application.Storage.setValue(Store.SYNC_SERVER, SyncAddressFixtures.HOME);
+    Test.assertEqual(AbsApi.sidecarBase(), SyncAddressFixtures.MAIN);
+    var delegate = new PodcastDelegateHarness();
+    delegate.onStartSync();
+    Test.assertEqual(delegate.lastUrl.find(SyncAddressFixtures.HOME + "/transcode?"), 0);
+    Test.assertEqual(AbsApi.sidecarBase(), SyncAddressFixtures.HOME);
+    delegate.callback.invoke(200, new PodcastFakeAudio());
+    // Not reachable: the saved message names the part, the address and the code.
+    for (var i = 0; i < 3; ++i) { delegate.callback.invoke(0, null); }
+    var detail = Application.Storage.getValue(Store.LAST_SYNC_ERROR);
+    Test.assertMessage(detail.find("Part 2/3 from\nhttp://192.168.1.20:8001\n") != null, detail);
+    Test.assertMessage(detail.find("(0)") != null, detail);
+    // The position exchange that ends the run still uses it.
+    Test.assertEqual(AbsApi.sidecarBase(), SyncAddressFixtures.HOME);
+    // One answer per book on the watch.
+    for (var i = 0; (i < 50) && (delegate.completed == 0); ++i) {
+        delegate.progressWorker.respond(200, {});
+    }
+    Test.assertEqual(delegate.completed, 1);
+    Test.assertEqual(AbsApi.sidecarBase(), SyncAddressFixtures.MAIN);
+    SyncAddressFixtures.clear();
+    return true;
+}
+
+(:test)
+function syncAddressEndsWithAStoppedSync(logger) {
+    SyncResumeFixtures.queueManual();
+    AbsApi.saveLogin(SyncAddressFixtures.MAIN, "t");
+    Application.Storage.setValue(Store.SYNC_SERVER, SyncAddressFixtures.HOME);
+    var delegate = new PodcastDelegateHarness();
+    delegate.onStartSync();
+    delegate.onStopSync();
+    Test.assertEqual(AbsApi.sidecarBase(), SyncAddressFixtures.MAIN);
+    SyncAddressFixtures.clear();
+    return true;
+}
+
+(:test)
+function syncWithoutADownloadAddressIsUnchanged(logger) {
+    SyncResumeFixtures.queueManual();
+    AbsApi.saveLogin(SyncAddressFixtures.MAIN, "t");
+    var delegate = new PodcastDelegateHarness();
+    delegate.onStartSync();
+    Test.assertEqual(delegate.lastUrl.find(SyncAddressFixtures.MAIN + "/transcode?"), 0);
+    delegate.onStopSync();
+    SyncAddressFixtures.clear();
+    return true;
+}
+
+// The sign-in token goes to the download address, so it must not stay behind
+// when the account moves to another server.
+(:test)
+function syncAddressFollowsTheAccount(logger) {
+    SyncAddressFixtures.saved(SyncAddressFixtures.MAIN, "192.168.1.20");
+    AbsApi.saveLogin(SyncAddressFixtures.MAIN + "/", "t2");
+    Test.assertMessage(AbsApi.syncServer() != null, "same server keeps it");
+    AbsApi.clearToken();
+    Test.assertMessage(AbsApi.syncServer() != null, "an expired session keeps it");
+    AbsApi.saveLogin("https://other.example.com", "t3");
+    Test.assertMessage(AbsApi.syncServer() == null, "another server drops it");
+    AbsApi.saveSyncServer("192.168.1.20");
+    AbsApi.logout();
+    Test.assertMessage(AbsApi.syncServer() == null, "log out drops it");
+    SyncAddressFixtures.clear();
+    return true;
+}
+
+(:test)
+class SyncAddressFixturesItem {
+    var label;
+    function setSubLabel(text) { label = text; }
+}
+
+// A keyboard answer saves and updates the row; Back changes nothing.
+(:test)
+function syncAddressViewSavesOnlyAnAnswer(logger) {
+    SyncAddressFixtures.clear();
+    var item = new SyncAddressFixturesItem();
+    var view = new SyncAddressView(item);
+    view.setField(0, "192.168.1.20:8001");
+    view.onShow(); view.onHide();
+    Test.assertEqual(AbsApi.shortSyncServer(), "192.168.1.20:8001");
+    Test.assertEqual(item.label, "192.168.1.20:8001");
+    view = new SyncAddressView(item);
+    view.cancelFlow();
+    view.onShow(); view.onHide();
+    Test.assertEqual(AbsApi.shortSyncServer(), "192.168.1.20:8001");
+    SyncAddressFixtures.clear();
+    return true;
+}
+
+// A failed book waits an hour before it asks for a sync. A new address ends
+// the wait, so the correction doesn't look as if it changed nothing.
+(:test)
+function syncAddressEndsTheWaitAfterAFailure(logger) {
+    SyncResumeFixtures.queueManual();
+    AbsApi.saveLogin(SyncAddressFixtures.MAIN, "t");
+    AbsApi.saveSyncServer("http://storyteller.local:8001");
+    var delegate = new PodcastDelegateHarness();
+    delegate.onStartSync();
+    delegate.callback.invoke(200, new PodcastFakeAudio());
+    SyncResumeFixtures.failChunk(delegate, -300);
+    delegate.progressWorker.respond(200, {});
+    Test.assertMessage(!delegate.isSyncNeeded(), "waits after the failure");
+    AbsApi.saveSyncServer("192.168.1.20:8001");
+    Test.assertMessage(delegate.isSyncNeeded(), "the new address starts it");
+    var job = SyncResumeFixtures.job();
+    Test.assertMessage(job["retryAt"] == null, "no wait left");
+    Test.assertEqual(job["done"], 1);
+    SyncAddressFixtures.clear();
+    return true;
+}
