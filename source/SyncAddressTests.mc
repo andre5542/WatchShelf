@@ -225,3 +225,35 @@ function syncAddressEndsTheWaitAfterAFailure(logger) {
     SyncAddressFixtures.clear();
     return true;
 }
+
+// The phone's answer is used for a sync, below a typed address and above the
+// one from the sign-in. It is only asked when there is a limited token.
+(:test)
+function syncAddressAsksThePhone(logger) {
+    var relay = "http://127.0.0.1:8001" + AbsApi.apiPath();
+    var home = "http://192.168.1.20:8001" + AbsApi.apiPath();
+    SyncAddressFixtures.clear();
+    AbsApi.saveLogin(relay, "t");
+    Test.assertMessage(!AbsApi.asksPhone(), "never without the limited token");
+    AbsApi.saveDownload({ "token" => "stw_x", "url" => home });
+    Test.assertMessage(AbsApi.asksPhone(), "asks");
+    Test.assertEqual(AbsApi.phoneQuestion()["port"], "8001");
+    Test.assertEqual(AbsApi.phoneQuestion()["home"], home);
+    AbsApi.savePhoneServer("http://192.168.43.1:8001");
+    Test.assertEqual(AbsApi.syncServer(), "http://192.168.43.1:8001" + AbsApi.apiPath());
+    // No usable answer keeps it.
+    var odd = [null, 5, "", "ftp://a", {}];
+    for (var i = 0; i < odd.size(); ++i) { AbsApi.savePhoneServer(odd[i]); }
+    Test.assertEqual(AbsApi.syncServer(), "http://192.168.43.1:8001" + AbsApi.apiPath());
+    AbsApi.saveSyncServer("10.0.0.5:8001");
+    Test.assertMessage(!AbsApi.asksPhone(), "a typed address wins");
+    Test.assertEqual(AbsApi.syncServer(), "http://10.0.0.5:8001" + AbsApi.apiPath());
+    AbsApi.saveSyncServer("");
+    // A new sign-in starts over, and an address of its own never asks.
+    AbsApi.saveLogin("https://books.example.com/api/watch", "t2");
+    AbsApi.saveDownload({ "token" => "stw_y" });
+    Test.assertMessage(!AbsApi.asksPhone(), "reachable without the phone");
+    Test.assertMessage(AbsApi.syncServer() == null, "forgotten");
+    SyncAddressFixtures.clear();
+    return true;
+}

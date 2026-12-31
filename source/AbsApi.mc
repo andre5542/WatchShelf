@@ -106,7 +106,38 @@ module AbsApi {
     function syncServer() {
         var typed = Application.Storage.getValue(Store.SYNC_SERVER);
         if ((typed != null) || !viaPhoneOnly()) { return typed; }
-        return Application.Storage.getValue(Store.HOME_SERVER);
+        var phone = Application.Storage.getValue(Store.PHONE_SERVER);
+        return (phone != null) ? phone : Application.Storage.getValue(Store.HOME_SERVER);
+    }
+    // Ask the phone before a sync (see PhoneAddress)? Not when an address was
+    // typed, and not without the download token: the answer can be a network
+    // that others share, where the sign-in token must not go.
+    function asksPhone() {
+        return viaPhoneOnly() && (Application.Storage.getValue(Store.SYNC_SERVER) == null)
+            && (Application.Storage.getValue(Store.SYNC_TOKEN) != null);
+    }
+    // The relay's port on the phone, and the server's address at home if known.
+    function phoneQuestion() {
+        var main = serverUrl();
+        var host = main.substring(main.find("://") + 3, main.length());
+        var slash = host.find("/");
+        if (slash != null) { host = host.substring(0, slash); }
+        var colon = host.find(":");
+        var ask = { "port" => (colon == null) ? "80" : host.substring(colon + 1, host.length()) };
+        var home = Application.Storage.getValue(Store.HOME_SERVER);
+        if (home != null) { ask["home"] = home; }
+        return ask;
+    }
+    // Keep the phone's answer. Anything else than an http address, or no
+    // address at all, leaves the last one.
+    function savePhoneServer(url) {
+        if (!(url instanceof Lang.String) || (url.find("http://") != 0)) { return; }
+        var main = serverUrl();
+        url = fullServer(url, "http://", (withoutPath(main) != null) ? apiPath() : "");
+        if (url == null) { return; }
+        var old = Application.Storage.getValue(Store.PHONE_SERVER);
+        Application.Storage.setValue(Store.PHONE_SERVER, url);
+        if ((old == null) || !old.equals(url)) { JobStore.retryNow(); }
     }
     // The sign-in address is the phone itself. Any other address also works
     // over the watch's Wi-Fi, away from home too, so it stays in use.
@@ -142,6 +173,7 @@ module AbsApi {
     function dropDownload() {
         Application.Storage.deleteValue(Store.SYNC_TOKEN);
         Application.Storage.deleteValue(Store.HOME_SERVER);
+        Application.Storage.deleteValue(Store.PHONE_SERVER);
     }
 
     // Save a typed download address, or clear it when nothing was typed. A bare

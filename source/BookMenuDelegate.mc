@@ -147,7 +147,7 @@ class BookMenuDelegate extends WatchUi.Menu2InputDelegate {
             return;
         }
         Notify.flash(Rez.Strings.queued);
-        Communications.startSync();
+        PhoneAddress.startSync();
     }
 
     // Keep these delegates for existing callers/tests; both manual and

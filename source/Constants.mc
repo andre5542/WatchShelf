@@ -43,6 +43,8 @@ module Store {
     // What the server sent for downloads at sign-in: its address on the home
     // network, and a token that opens nothing but a sync.
     const HOME_SERVER = "absHomeServer";
+    // The phone's last answer to where a sync can download (PhoneAddress).
+    const PHONE_SERVER = "absPhoneServer";
     const SYNC_TOKEN = "absSyncToken";
     // Optional reverse-proxy credential, set on-watch (see ProxyHeader.mc).
     // A proxy in front of the sidecar can require this header before it
@@ -131,4 +133,8 @@ module Versions {
     // b48 builds a many-file book's playlist in one pass and reads playback
     // progress facts from that playlist; no stored shape changes.
     const tag = "b48";
+    // This fork's version, shown at the foot of the menu so that a copied file
+    // can be told from the one before. The same as store/version.txt; the
+    // build checks it.
+    const fork = "0.3.6";
 }

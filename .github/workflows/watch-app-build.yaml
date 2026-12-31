@@ -82,6 +82,11 @@ jobs:
         # build needs no files from Garmin's SDK Manager.
         run: for f in store/devices/*.json; do scripts/device-profile.sh "$f"; done
 
+      - name: Check that the menu shows this version
+        run: |
+          grep -qF "const fork = \"$(tr -d '[:space:]' < store/version.txt)\";" source/Constants.mc \
+            || { echo "::error::Versions.fork in source/Constants.mc must match store/version.txt."; exit 1; }
+
       - name: Build and sign
         env:
           KEY: ${{ secrets.CIQ_DEVELOPER_KEY_B64 }}

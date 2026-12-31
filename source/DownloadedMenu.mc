@@ -107,7 +107,7 @@ class DownloadedMenu extends WatchUi.Menu2 {
         // a firmware-side startup crash on fenix847mm (issue #82), after the
         // menu constructor returned. A plain MenuItem uses the same rendering
         // path as the working rows above. Selecting it still does nothing.
-        addItem(new WatchUi.MenuItem(WatchUi.loadResource(Rez.Strings.AppName) + " " + Versions.tag,
+        addItem(new WatchUi.MenuItem(WatchUi.loadResource(Rez.Strings.AppName) + " " + Versions.fork,
             WatchUi.loadResource(Rez.Strings.madeInAustralia), "about", null));
     }
 
