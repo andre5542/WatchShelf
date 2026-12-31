@@ -153,6 +153,52 @@ function syncAddressViewSavesOnlyAnAnswer(logger) {
     return true;
 }
 
+// What a Storyteller+ server sends at sign-in replaces typing.
+(:test)
+function syncAddressComesFromTheServer(logger) {
+    var relay = "http://127.0.0.1:8001/api/watch";
+    var sent = { "token" => "stw_x", "url" => "http://192.168.1.20:8001/api/watch" };
+    SyncAddressFixtures.clear();
+    AbsApi.saveLogin(relay, "t");
+    AbsApi.saveDownload(sent);
+    Test.assertEqual(AbsApi.sidecarBase(), relay);
+    Test.assertEqual(AbsApi.requestToken(), "t");
+    AbsApi.syncing = true;
+    Test.assertEqual(AbsApi.sidecarBase(), sent["url"]);
+    Test.assertEqual(AbsApi.requestToken(), "stw_x");
+    // A typed address wins, and gets the same limited token.
+    AbsApi.saveSyncServer("10.0.0.5:8001");
+    Test.assertEqual(AbsApi.sidecarBase(), "http://10.0.0.5:8001" + AbsApi.apiPath());
+    Test.assertEqual(AbsApi.requestToken(), "stw_x");
+    // An address the watch reaches by itself is kept, with its own token.
+    AbsApi.saveLogin("https://books.example.com/api/watch", "t2");
+    AbsApi.saveDownload(sent);
+    Test.assertEqual(AbsApi.sidecarBase(), "https://books.example.com/api/watch");
+    Test.assertEqual(AbsApi.requestToken(), "t2");
+    SyncAddressFixtures.clear();
+    return true;
+}
+
+// A server without it, or an odd reply, leaves everything as it was; the next
+// sign-in never keeps the last one's.
+(:test)
+function syncAddressIgnoresWhatIsNotSent(logger) {
+    var relay = "http://127.0.0.1:8001/api/watch";
+    var odd = [null, "x", {}, { "token" => 5, "url" => 7 }, { "url" => "ftp://a" }];
+    for (var i = 0; i < odd.size(); ++i) {
+        SyncAddressFixtures.clear();
+        AbsApi.saveLogin(relay, "t");
+        AbsApi.saveDownload({ "token" => "stw_x", "url" => "http://192.168.1.20" });
+        AbsApi.saveLogin(relay, "t2");
+        AbsApi.saveDownload(odd[i]);
+        AbsApi.syncing = true;
+        Test.assertEqual(AbsApi.sidecarBase(), relay);
+        Test.assertEqual(AbsApi.requestToken(), "t2");
+    }
+    SyncAddressFixtures.clear();
+    return true;
+}
+
 // A failed book waits an hour before it asks for a sync. A new address ends
 // the wait, so the correction doesn't look as if it changed nothing.
 (:test)
@@ -171,6 +217,11 @@ function syncAddressEndsTheWaitAfterAFailure(logger) {
     var job = SyncResumeFixtures.job();
     Test.assertMessage(job["retryAt"] == null, "no wait left");
     Test.assertEqual(job["done"], 1);
+    // So does one that the server sends at sign-in.
+    job["retryAt"] = Progress.nowSec() + PodcastSchedule.RETRY;
+    JobStore.put(PodcastFixtures.MANUAL, job);
+    AbsApi.saveDownload({ "url" => "http://192.168.1.30:8001/api/watch" });
+    Test.assertMessage(delegate.isSyncNeeded(), "the server's address starts it");
     SyncAddressFixtures.clear();
     return true;
 }

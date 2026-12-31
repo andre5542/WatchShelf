@@ -98,10 +98,51 @@ module AbsApi {
     // is gone just when the audio is fetched. This second address, typed in the
     // Downloaded menu (SyncAddress.mc), is used for every request a sync makes:
     // audio, positions and podcast checks. Unset, nothing changes.
+    // A Storyteller+ server can send its own at sign-in (see saveDownload), and
+    // then nobody types one. A typed address wins over that.
     // SyncDelegate sets `syncing` for the length of a run. It isn't stored, so a
     // run that dies can't leave the foreground on the wrong address.
     var syncing = false;
-    function syncServer() { return Application.Storage.getValue(Store.SYNC_SERVER); }
+    function syncServer() {
+        var typed = Application.Storage.getValue(Store.SYNC_SERVER);
+        if ((typed != null) || !viaPhoneOnly()) { return typed; }
+        return Application.Storage.getValue(Store.HOME_SERVER);
+    }
+    // The sign-in address is the phone itself. Any other address also works
+    // over the watch's Wi-Fi, away from home too, so it stays in use.
+    function viaPhoneOnly() {
+        var main = serverUrl();
+        return (main != null) && ((main.find("://127.0.0.1") != null)
+            || (main.find("://localhost") != null));
+    }
+    // The download address can be plain http, so a sync there sends the token
+    // that only fetches audio and exchanges positions, if the server gave one.
+    function requestToken() {
+        return usesDownloadToken()
+            ? Application.Storage.getValue(Store.SYNC_TOKEN) : authToken();
+    }
+    function usesDownloadToken() {
+        return syncing && (syncServer() != null)
+            && (Application.Storage.getValue(Store.SYNC_TOKEN) != null);
+    }
+    // Keep the `download` part of a sign-in reply: { token, url }, both
+    // optional, or null from a server that doesn't have it.
+    function saveDownload(download) {
+        if (!(download instanceof Lang.Dictionary)) { return; }
+        var token = download["token"];
+        var url = download["url"];
+        if (token instanceof Lang.String) {
+            Application.Storage.setValue(Store.SYNC_TOKEN, token);
+        }
+        if ((url instanceof Lang.String) && (url.find("http") == 0)) {
+            Application.Storage.setValue(Store.HOME_SERVER, _noSlash(url));
+            JobStore.retryNow();
+        }
+    }
+    function dropDownload() {
+        Application.Storage.deleteValue(Store.SYNC_TOKEN);
+        Application.Storage.deleteValue(Store.HOME_SERVER);
+    }
 
     // Save a typed download address, or clear it when nothing was typed. A bare
     // IP address gets http://: no public authority certifies a home address, so
@@ -142,7 +183,7 @@ module AbsApi {
     // GET /list -> { books: [{id, title, author}] }. filterType is
     // "author"/"series"/"collection" (with filterId), or null for all books.
     function getBookList(libId, filterType, filterId, cb) {
-        var params = { "lib" => libId, "token" => authToken() };
+        var params = { "lib" => libId, "token" => requestToken() };
         if (filterType != null && filterId != null) { params[filterType] = filterId; }
         Communications.makeWebRequest(
             sidecarBase() + "/list", params,
@@ -155,7 +196,7 @@ module AbsApi {
     function getContinueList(libId, cb) {
         Communications.makeWebRequest(
             sidecarBase() + "/continue",
-            { "lib" => libId, "token" => authToken() },
+            { "lib" => libId, "token" => requestToken() },
             getOptions(),
             cb);
     }
@@ -164,7 +205,7 @@ module AbsApi {
     function getGroups(path, libId, cb) {
         Communications.makeWebRequest(
             sidecarBase() + path,
-            { "lib" => libId, "token" => authToken() },
+            { "lib" => libId, "token" => requestToken() },
             getOptions(),
             cb);
     }
@@ -177,7 +218,7 @@ module AbsApi {
     function getFiles(itemId, cb) {
         Communications.makeWebRequest(
             sidecarBase() + "/files",
-            { "item" => itemId, "token" => authToken() },
+            { "item" => itemId, "token" => requestToken() },
             getOptions(),
             cb);
     }
@@ -185,7 +226,7 @@ module AbsApi {
     // Bounded podcast discovery: one show, at most five slim episode rows.
     function getPodcastCandidates(showId, limit, order, cb) {
         Communications.makeWebRequest(sidecarBase() + "/podcasts/candidates",
-            { "show" => showId, "limit" => limit, "order" => order, "token" => authToken() },
+            { "show" => showId, "limit" => limit, "order" => order, "token" => requestToken() },
             getOptions(), cb);
     }
 
@@ -197,7 +238,7 @@ module AbsApi {
         return sidecarBase() + "/transcode?item=" + itemId + "&file=" + ino
             + "&fmt=m4a3&start=" + startSec.toString() + "&end=" + endSec.toString()
             + "&speed=" + PlaybackSpeed.normalize(speed).toString()
-            + "&token=" + authToken();
+            + "&token=" + requestToken();
     }
 
     // Cover image URL for Communications.makeImageRequest. Image requests
@@ -212,7 +253,7 @@ module AbsApi {
     // dithers to the device's actual capability.
     function coverUrl(itemId, px) {
         return sidecarBase() + "/cover?item=" + itemId + "&w=" + px.toString()
-            + "&token=" + authToken();
+            + "&token=" + requestToken();
     }
 
     function _prop(key) {
@@ -233,7 +274,7 @@ module AbsApi {
     function getLibraries(callback) {
         Communications.makeWebRequest(
             sidecarBase() + "/libraries",
-            { "token" => authToken() },
+            { "token" => requestToken() },
             getOptions(),
             callback);
     }
@@ -258,7 +299,7 @@ module AbsApi {
         // position supplied in that same PATCH.
         if (isFinished == true) { params["isFinished"] = true; }
         Communications.makeWebRequest(
-            sidecarBase() + "/progress?token=" + authToken(),
+            sidecarBase() + "/progress?token=" + requestToken(),
             params,
             postOptions(),
             cb);
@@ -271,7 +312,7 @@ module AbsApi {
     function getProgress(itemId, cb) {
         Communications.makeWebRequest(
             sidecarBase() + "/progress",
-            { "item" => itemId, "token" => authToken() },
+            { "item" => itemId, "token" => requestToken() },
             getOptions(),
             cb);
     }
@@ -319,7 +360,7 @@ module AbsApi {
     function login(server, username, password, cb) {
         Communications.makeWebRequest(
             _noSlash(server) + "/login",
-            { "username" => username, "password" => password },
+            { "username" => username, "password" => password, "download" => true },
             postOptions(),
             cb);
     }
@@ -334,7 +375,7 @@ module AbsApi {
     function deviceToken(server, deviceCode, cb) {
         Communications.makeWebRequest(
             _noSlash(server) + "/device/token",
-            { "deviceCode" => deviceCode },
+            { "deviceCode" => deviceCode, "download" => true },
             postOptions(),
             cb);
     }
@@ -400,6 +441,8 @@ module AbsApi {
         if ((old != null) && !old.equals(_noSlash(server))) {
             Application.Storage.deleteValue(Store.SYNC_SERVER);
         }
+        // Both came with the last sign-in; saveDownload() has the new ones.
+        dropDownload();
         Application.Storage.setValue(Store.SERVER, _noSlash(server));
         Application.Storage.setValue(Store.TOKEN, token);
         Application.Storage.deleteValue(Store.TYPED_SERVER);
@@ -409,6 +452,7 @@ module AbsApi {
         Application.Storage.deleteValue(Store.TOKEN);
         Application.Storage.deleteValue(Store.TYPED_SERVER);
         Application.Storage.deleteValue(Store.SYNC_SERVER);
+        dropDownload();
     }
     // Drop ONLY the login token, keeping the server URL. Used when ABS reports
     // the session is dead (401): isConfigured() flips false so the login flow

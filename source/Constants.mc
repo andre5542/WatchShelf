@@ -40,6 +40,10 @@ module Store {
     // Optional second address for the same server, used only while syncing (see
     // AbsApi.sidecarBase).
     const SYNC_SERVER = "absSyncServer";
+    // What the server sent for downloads at sign-in: its address on the home
+    // network, and a token that opens nothing but a sync.
+    const HOME_SERVER = "absHomeServer";
+    const SYNC_TOKEN = "absSyncToken";
     // Optional reverse-proxy credential, set on-watch (see ProxyHeader.mc).
     // A proxy in front of the sidecar can require this header before it
     // forwards anything, so the sidecar can be exposed without being open to
