@@ -1,10 +1,17 @@
 # WatchShelf for Storyteller (work in progress)
 
-This Garmin watch app downloads audiobooks from your own [Storyteller](https://github.com/andre5542/storyteller) server and plays them offline. Your position syncs with the phone app, KOReader, and CrossInk. The store build is for the Forerunner 255 Music and the Forerunner 255S Music.
+This Garmin watch app is made to download audiobooks from your own [Storyteller](https://github.com/andre5542/storyteller) server and play them offline. Your position syncs with the phone app, KOReader, and CrossInk. The store build is for the Forerunner 255 Music and the Forerunner 255S Music.
 
-It is a fork of [WatchShelf](https://github.com/JediBrooker/WatchShelf) (MIT), which does the same for Audiobookshelf. The watch app stays as close to upstream as possible, so most of the Storyteller code runs on the server.
+It is a fork of [WatchShelf](https://github.com/JediBrooker/WatchShelf) (MIT), which does the same for Audiobookshelf. The watch app stays as close to upstream as possible, so most of the Storyteller code runs on the server. [ereader-setup](https://github.com/andre5542/ereader-setup) shows how the watch fits with the server, the phone app, and the e-readers.
 
-The app is an alpha, version 0.3.4. On a real 255S Music, the sign-in and the book list work, but no book has downloaded there yet. In Garmin's simulator, a book synced and played, and its position went both ways. The first upload to the Connect IQ Store is also not done.
+> [!WARNING]
+> You cannot listen to a book on a real watch yet. On a Forerunner 255S Music, the sign-in and the book list work through the phone's relay. With a `Download address` (0.3.4, a test), a download starts, but nobody has played a whole book yet.
+
+<img src="docs/images/code-sign-in.png" width="700" alt="The watch shows a code to approve on the phone, then Continue listening and All books" />
+
+_Sign-in with a code, and the books of a test server. This is a drawing made from the app's own code, not a photo._
+
+In Garmin's simulator, a book downloaded and played, and its position went both ways. The app is an alpha, version 0.3.4, and it is not in the Connect IQ Store yet.
 
 - [Install the app](docs/storyteller-install.md)
 - [First test on a real watch](docs/first-real-watch-test.md)
