@@ -198,3 +198,30 @@ function syncAddressIgnoresWhatIsNotSent(logger) {
     SyncAddressFixtures.clear();
     return true;
 }
+
+// A failed book waits an hour before it asks for a sync. A new address ends
+// the wait, so the correction doesn't look as if it changed nothing.
+(:test)
+function syncAddressEndsTheWaitAfterAFailure(logger) {
+    SyncResumeFixtures.queueManual();
+    AbsApi.saveLogin(SyncAddressFixtures.MAIN, "t");
+    AbsApi.saveSyncServer("http://storyteller.local:8001");
+    var delegate = new PodcastDelegateHarness();
+    delegate.onStartSync();
+    delegate.callback.invoke(200, new PodcastFakeAudio());
+    SyncResumeFixtures.failChunk(delegate, -300);
+    delegate.progressWorker.respond(200, {});
+    Test.assertMessage(!delegate.isSyncNeeded(), "waits after the failure");
+    AbsApi.saveSyncServer("192.168.1.20:8001");
+    Test.assertMessage(delegate.isSyncNeeded(), "the new address starts it");
+    var job = SyncResumeFixtures.job();
+    Test.assertMessage(job["retryAt"] == null, "no wait left");
+    Test.assertEqual(job["done"], 1);
+    // So does one that the server sends at sign-in.
+    job["retryAt"] = Progress.nowSec() + PodcastSchedule.RETRY;
+    JobStore.put(PodcastFixtures.MANUAL, job);
+    AbsApi.saveDownload({ "url" => "http://192.168.1.30:8001/api/watch" });
+    Test.assertMessage(delegate.isSyncNeeded(), "the server's address starts it");
+    SyncAddressFixtures.clear();
+    return true;
+}

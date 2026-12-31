@@ -85,6 +85,19 @@ module JobStore {
         Application.Storage.deleteValue(key(itemId));
     }
 
+    // After a failure a job waits an hour (retryAt). A new download address may
+    // fix what failed, so drop the wait: the next sync can start by itself.
+    function retryNow() {
+        var index = list();
+        for (var i = 0; i < index.size(); ++i) {
+            var job = get(index[i]);
+            if ((job != null) && (job["retryAt"] != null)) {
+                job.remove("retryAt");
+                put(index[i], job);
+            }
+        }
+    }
+
     // Clear via per-entry remove() so every intermediate state keeps the
     // index-before-value discipline: a crash mid-clear leaves a valid,
     // smaller queue - never an index full of entries whose values are gone

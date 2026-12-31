@@ -2,7 +2,7 @@
 
 [WatchShelf](https://github.com/JediBrooker/WatchShelf) is a Garmin audiobook app for Audiobookshelf. This fork makes it play audiobooks from a [Storyteller](https://github.com/andre5542/storyteller) server. The [install steps](storyteller-install.md) are on their own page.
 
-The app is an untested alpha. It ran in Garmin's simulator with a stand-in Storyteller server. On a real 255S Music, the sign-in and the book list work, but no book has downloaded there yet. A test also sends the watch's requests to the real Storyteller+ server. Each item below names the first release that has it.
+The app is an alpha. It ran in Garmin's simulator with a stand-in Storyteller server. On a real 255S Music, the sign-in and the book list work, and a download starts with a `Download address` (0.3.4). Nobody has played a whole book there yet. A test also sends the watch's requests to the real Storyteller+ server. Each item below names the first release that has it.
 
 ## Server
 

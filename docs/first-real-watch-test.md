@@ -1,6 +1,6 @@
 # First test on a real watch
 
-On a real watch, the app has only been opened so far. Do these steps in order on a Forerunner 255 Music or 255S Music. If a step does not match, stop there and [write down what you saw](#if-a-step-does-not-match).
+On a real Forerunner 255S Music, steps 1 and 2 worked on December 29, 2026, and step 3 failed: the watch showed "Audio download failed (0)". Nobody tried a 255 Music yet. Do these steps in order on either watch. If a step does not match, stop there and [write down what you saw](#if-a-step-does-not-match).
 
 ## Before you start
 

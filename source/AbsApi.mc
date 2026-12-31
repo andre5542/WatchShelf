@@ -136,6 +136,7 @@ module AbsApi {
         }
         if ((url instanceof Lang.String) && (url.find("http") == 0)) {
             Application.Storage.setValue(Store.HOME_SERVER, _noSlash(url));
+            JobStore.retryNow();
         }
     }
     function dropDownload() {
@@ -158,6 +159,7 @@ module AbsApi {
         } else {
             Application.Storage.setValue(Store.SYNC_SERVER, url);
         }
+        JobStore.retryNow();
     }
     // The other way round, for the keyboard and the menu.
     function shortSyncServer() {
