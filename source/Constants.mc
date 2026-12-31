@@ -133,4 +133,8 @@ module Versions {
     // b48 builds a many-file book's playlist in one pass and reads playback
     // progress facts from that playlist; no stored shape changes.
     const tag = "b48";
+    // This fork's version, shown at the foot of the menu so that a copied file
+    // can be told from the one before. The same as store/version.txt; the
+    // build checks it.
+    const fork = "0.3.6";
 }

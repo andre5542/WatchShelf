@@ -17,7 +17,7 @@ Both use Storyteller's own position sync, so the phone app, the Kindle plugin, a
 - You only type the server's name (0.3.3). The watch adds `https://` and `/api/watch`. The keyboard of a 255 stops at 32 characters, so the watch asks for the rest of a longer address or password. The default address is gone, because a real watch refuses plain `http://` for the sign-in, except to the phone itself.
 - [`Download address`](images/download-address.png) (0.3.4, a test): an optional second address for the same server. The watch uses it for everything that a sync sends, and the sign-in address for the rest. If a download fails, `Last sync failed` shows the part, the address, and the code.
 - The server can [send that address](images/home-address-from-server.png) at sign-in (0.3.5, a test), so nobody types it. It also sends a token that only fetches audio and exchanges positions. Syncs to the download address use that token, never the sign-in token. An address you type yourself still wins.
-- Just before a sync, the watch asks the Storyteller+ app on the phone [where to download from](images/phone-address.png) (0.3.6, a test). Away from home, that is the phone's hotspot. If the app does not answer, the watch uses the last address.
+- Just before a sync, the watch asks the Storyteller+ app on the phone [where to download from](images/phone-address.png) (0.3.6, a test). Away from home, that is the phone's hotspot. If the app does not answer, the watch uses the last address. The last row of the menu shows the version, for example `StoryShelf alpha 0.3.6`.
 
 ## Store build
 
