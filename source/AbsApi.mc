@@ -118,6 +118,7 @@ module AbsApi {
         } else {
             Application.Storage.setValue(Store.SYNC_SERVER, url);
         }
+        JobStore.retryNow();
     }
     // The other way round, for the keyboard and the menu.
     function shortSyncServer() {
