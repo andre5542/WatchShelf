@@ -60,6 +60,14 @@ Type the IP address, not a name such as `storyteller.local`. The watch did not r
 
 In Docker, the server does not know its home address. Set `WATCH_HOME_URL` to it, with the IP address, for example `http://192.168.1.20:8001`, then sign in again on the watch.
 
+From version 0.3.6, the watch also asks the phone for an address when you choose `Sync now` or download a book. To download away from home:
+
+1. In the relay settings of Storyteller+, turn on `Hotspot`.
+2. Turn on the hotspot. Before the first time, add it to the watch in Garmin Connect as a Wi-Fi network.
+3. On the watch, choose `Sync now`.
+
+If you typed a `Download address`, clear it first, because a typed address is always used.
+
 If a download fails, correct the address, then choose `Sync now` in the same menu.
 
 Downloads and position syncs then work only on your home Wi-Fi. Plain `http://` is not encrypted, so anyone on that Wi-Fi could read what the watch sends. With a server that supports it, that is a token that only fetches audio and exchanges positions. With an older server, it is the watch's sign-in token.

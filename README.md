@@ -11,7 +11,7 @@ It is a fork of [WatchShelf](https://github.com/JediBrooker/WatchShelf) (MIT), w
 
 _Sign-in with a code, and the books of a test server. This is a drawing made from the app's own code, not a photo._
 
-In Garmin's simulator, a book downloaded and played, and its position went both ways. The app is an alpha, version 0.3.5, and it is not in the Connect IQ Store yet.
+In Garmin's simulator, a book downloaded and played, and its position went both ways. The app is an alpha, version 0.3.6, and it is not in the Connect IQ Store yet.
 
 - [Install the app](docs/storyteller-install.md)
 - [First test on a real watch](docs/first-real-watch-test.md)

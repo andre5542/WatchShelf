@@ -43,6 +43,8 @@ module Store {
     // What the server sent for downloads at sign-in: its address on the home
     // network, and a token that opens nothing but a sync.
     const HOME_SERVER = "absHomeServer";
+    // The phone's last answer to where a sync can download (PhoneAddress).
+    const PHONE_SERVER = "absPhoneServer";
     const SYNC_TOKEN = "absSyncToken";
     // Optional reverse-proxy credential, set on-watch (see ProxyHeader.mc).
     // A proxy in front of the sidecar can require this header before it

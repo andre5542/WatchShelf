@@ -17,6 +17,7 @@ class WatchShelfApp extends Application.AudioContentProviderApp {
             var token = Application.Storage.getValue(Store.TOKEN);
             var syncServer = Application.Storage.getValue(Store.SYNC_SERVER);
             var homeServer = Application.Storage.getValue(Store.HOME_SERVER);
+            var phoneServer = Application.Storage.getValue(Store.PHONE_SERVER);
             var syncToken = Application.Storage.getValue(Store.SYNC_TOKEN);
             // The proxy header rides along with the login for the same reason,
             // and more urgently: without it a user behind a reverse proxy
@@ -30,6 +31,7 @@ class WatchShelfApp extends Application.AudioContentProviderApp {
             if (token != null) { Application.Storage.setValue(Store.TOKEN, token); }
             if (syncServer != null) { Application.Storage.setValue(Store.SYNC_SERVER, syncServer); }
             if (homeServer != null) { Application.Storage.setValue(Store.HOME_SERVER, homeServer); }
+            if (phoneServer != null) { Application.Storage.setValue(Store.PHONE_SERVER, phoneServer); }
             if (syncToken != null) { Application.Storage.setValue(Store.SYNC_TOKEN, syncToken); }
             if (proxyName != null) { Application.Storage.setValue(Store.PROXY_NAME, proxyName); }
             if (proxyValue != null) { Application.Storage.setValue(Store.PROXY_VALUE, proxyValue); }
