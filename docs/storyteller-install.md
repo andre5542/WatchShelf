@@ -50,31 +50,37 @@ Open the address in your phone's browser, with `/api/watch/health` at the end fo
 
 ### Without an HTTPS address (a test)
 
-This keeps the server private, but nobody has played a whole book this way on a 255 yet. On a 255S Music, a download starts. It needs version 0.3.4, the Storyteller+ app on an Android phone, and its Tailscale relay turned on.
+This keeps the server private. On a real 255S Music, a book downloaded and played this way, but nobody has played a whole book yet.
+
+You need:
+
+- Version 0.3.7 of this app or later
+- A Storyteller+ server from December 31, 2026 or later
+- The Storyteller+ app on an Android phone, Nightly 2.14.0-b53 or later, with its Tailscale relay on
+
+The watch downloads over its own Wi-Fi, where it cannot find a `.local` name. So before each sync that you start, it asks the phone for the address of the server. This address can change.
 
 1. In step 4, type `http://127.0.0.1:8001` as the address. It is the relay on your phone, and the watch accepts plain `http://` there.
-2. After the sign-in, open `StoryShelf alpha` in `Music Providers` again and look at `Download address`. From version 0.3.5, a server that supports it fills in its home address.
-3. If it says `Same as sign-in`, choose it and type the address of your server on your home network, for example `192.168.1.20:8001`. The watch adds `http://` before an IP address.
+2. If you signed in with an older server, log out on the watch and sign in again. The server then gives the watch a token for downloads.
+3. Keep the phone near the watch, and download a book or choose `Sync now`. `Download address` then shows what the phone found, for example `Phone: 192.168.1.20:8001`.
 
-Type the IP address, not a name such as `storyteller.local`. The watch did not reach a `.local` name over Wi-Fi in our test. In your router, reserve the IP address for the server, so that it does not change.
+You do not have to type a `Download address`. If you type `storyteller.local:8001`, the watch also asks the phone. The phone only looks for the name `storyteller.local`, not for another `.local` name. If you type an IP address or another name, the watch always uses it and does not ask the phone. To go back, clear the field.
 
-In Docker, the server does not know its home address. Set `WATCH_HOME_URL` to it, with the IP address, for example `http://192.168.1.20:8001`, then sign in again on the watch.
+If the phone cannot find the server by its name, set `WATCH_HOME_URL` on the server to its IP address, for example `http://192.168.1.20:8001`. Then sign in again on the watch. The phone tries this address first.
 
-From version 0.3.6, the watch also asks the phone for an address when you choose `Sync now` or download a book. To download away from home:
+To download away from home:
 
 1. In the relay settings of Storyteller+, turn on `Hotspot`.
-2. Turn on the hotspot. Before the first time, add it to the watch in Garmin Connect as a Wi-Fi network.
+2. Turn on the hotspot. It must use 2.4 GHz and WPA2. Before the first time, add it to the watch in Garmin Connect as a Wi-Fi network.
 3. On the watch, choose `Sync now`.
 
-If you typed a `Download address`, clear it first, because a typed address is always used.
+When something is missing, the watch [tells you what to do](images/local-name.png). A sync that the watch starts by itself cannot ask the phone. It uses the last address, so choose `Sync now` if it fails.
 
-If a download fails, correct the address, then choose `Sync now` in the same menu.
-
-Downloads and position syncs then work only on your home Wi-Fi. Plain `http://` is not encrypted, so anyone on that Wi-Fi could read what the watch sends. With a server that supports it, that is a token that only fetches audio and exchanges positions. With an older server, it is the watch's sign-in token.
+Plain `http://` is not encrypted, so anyone on the same Wi-Fi could read what the watch sends. That is a token that only fetches audio and exchanges positions. But if you type an address and the server is older, it is the watch's sign-in token.
 
 ## 3. Copy the app to the watch (Windows)
 
-1. From [release 0.3.4](https://github.com/andre5542/WatchShelf/releases/tag/watch-v0.3.4), download `watch-app-fr255m.prg` for the 255 Music, or `watch-app-fr255sm.prg` for the 255S Music.
+1. From [release 0.3.7](https://github.com/andre5542/WatchShelf/releases/tag/watch-v0.3.7), download `watch-app-fr255m.prg` for the 255 Music, or `watch-app-fr255sm.prg` for the 255S Music.
 2. Connect the watch to the PC with its USB cable.
 3. In File Explorer, open the watch, then Internal Storage, then `GARMIN`, then `APPS`.
 4. Copy the file into `APPS`.

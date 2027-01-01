@@ -49,8 +49,7 @@ class DownloadedMenuDelegate extends WatchUi.Menu2InputDelegate {
         // constraint every sidecar call has.
         if ((id instanceof Toybox.Lang.String) && id.equals("syncnow")) {
             Application.Storage.setValue(Store.FORCE_SYNC, true);
-            PhoneAddress.startSync();
-            Notify.flash(Rez.Strings.syncing);
+            if (PhoneAddress.startSync()) { Notify.flash(Rez.Strings.syncing); }
             return;
         }
 

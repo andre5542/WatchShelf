@@ -1,3 +1,4 @@
+using Toybox.Application;
 using Toybox.Graphics;
 using Toybox.Timer;
 using Toybox.WatchUi;
@@ -6,7 +7,16 @@ using Toybox.WatchUi;
 // One field, same shape as ProxyHeaderView: name it, open the keyboard from a
 // timer, and act on the result once the keyboard has closed.
 module SyncAddress {
+    // An address that the phone found says so, because it can change with each
+    // sync. Until then, a typed .local name shows as it was typed.
     function summary() {
+        if (AbsApi.findsByPhone()) {
+            if (Application.Storage.getValue(Store.PHONE_SERVER) != null) {
+                return WatchUi.loadResource(Rez.Strings.syncAddressPhone) + " " + AbsApi.shortSyncServer();
+            }
+            var typed = AbsApi.typedSyncServer();
+            if (typed.length() > 0) { return typed; }
+        }
         return (AbsApi.syncServer() == null)
             ? WatchUi.loadResource(Rez.Strings.syncAddressNone) : AbsApi.shortSyncServer();
     }
@@ -29,7 +39,7 @@ class SyncAddressView extends WatchUi.View {
         View.initialize();
         mItem = item;
         mState = 0;
-        mText = AbsApi.shortSyncServer();
+        mText = AbsApi.typedSyncServer();
         mPart = null;
         mTimer = null;
     }

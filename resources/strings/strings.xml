@@ -107,6 +107,11 @@
     <string id="syncAddressNone">Same as sign-in</string>
     <string id="syncAddressField">Download address\n(empty =\nautomatic)</string>
     <string id="syncAddressSaved">Saved</string>
+    <string id="syncAddressPhone">Phone:</string>
+    <string id="syncSignIn">To download,\nlog out here, then\nsign in again.</string>
+    <string id="syncAskPhone">Choose Sync now\nto ask the phone\nwhere to download.</string>
+    <string id="syncNoAnswer">The phone did not\nanswer. Turn on the\nrelay in Storyteller+,\nthen Sync now.</string>
+    <string id="syncNoAddress">The phone found no\nserver. Join its Wi-Fi,\nor share the relay\non the hotspot.</string>
 
     <!-- optional reverse-proxy auth header (see source/ProxyHeader.mc) -->
     <string id="proxyHeader">Proxy header</string>

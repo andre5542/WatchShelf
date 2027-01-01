@@ -483,14 +483,23 @@ class WatchShelfSyncDelegate extends Communications.SyncDelegate {
             // job; its committed BookStore suffix stays playable, and re-selecting
             // the book resumes at first+count.
             var keep = recoverable || (job["autoShow"] != null);
-            mSyncError = Errors.downloadMessage(code);
             var title = (job["title"] != null) ? job["title"] : "Book";
             var total = Chunks.total(job["durs"]);
-            var detail = title + "\nPart " + (context["k"] + 1).toString()
-                + "/" + total.toString() + " from\n" + AbsApi.shortServer(AbsApi.sidecarBase())
-                + "\n" + mSyncError;
-            if (code == -1000) { detail += "\n" + Errors.cacheLineNow(); }
-            if (keep) { detail += "\nSync now to resume"; }
+            // A sync that the system starts by itself can't ask the phone, so it
+            // can run without an address.
+            var detail = AbsApi.syncProblem();
+            if (detail != null) {
+                mSyncError = Errors.noAddressMessage();
+            } else {
+                mSyncError = Errors.downloadMessage(code);
+                detail = title + "\nPart " + (context["k"] + 1).toString()
+                    + "/" + total.toString() + " from\n" + AbsApi.shortServer(AbsApi.sidecarBase())
+                    + "\n" + mSyncError;
+                if (code == -1000) { detail += "\n" + Errors.cacheLineNow(); }
+                var phone = Errors.phoneLine();
+                if (phone != null) { detail += "\n" + phone; }
+                if (keep) { detail += "\nSync now to resume"; }
+            }
             try {
                 Application.Storage.setValue(Store.LAST_SYNC_ERROR, detail);
             } catch (e) {

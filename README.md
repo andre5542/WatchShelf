@@ -24,7 +24,7 @@ The watch app stays as close to upstream as possible, so most of the Storyteller
 
 ## Install
 
-The app is an alpha, version 0.3.6, and it is not in the Connect IQ Store yet. To install it, follow the [install steps](docs/storyteller-install.md). The [first test on a real watch](docs/first-real-watch-test.md) is a checklist for after that.
+The app is an alpha, version 0.3.7, and it is not in the Connect IQ Store yet. To install it, follow the [install steps](docs/storyteller-install.md). The [first test on a real watch](docs/first-real-watch-test.md) is a checklist for after that.
 
 If you build the app yourself, see [how to release a new version](docs/store-release.md).
 
