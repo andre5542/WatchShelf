@@ -257,3 +257,40 @@ function syncAddressAsksThePhone(logger) {
     SyncAddressFixtures.clear();
     return true;
 }
+
+// A typed .local name means "ask the phone" when the phone is the way in. Its
+// name is kept, and the watch never tries it by itself.
+(:test)
+function syncAddressLeavesLocalNamesToThePhone(logger) {
+    var relay = "http://127.0.0.1:8001" + AbsApi.apiPath();
+    var names = ["storyteller.local:8001", "http://Nas.LOCAL", "https://storyteller.local/x"];
+    for (var i = 0; i < names.size(); ++i) {
+        SyncAddressFixtures.clear();
+        AbsApi.saveLogin(relay, "t");
+        AbsApi.saveSyncServer(names[i]);
+        Test.assertMessage(AbsApi.syncServer() == null, "nowhere yet");
+        Test.assertMessage(!AbsApi.asksPhone() && AbsApi.needsSignIn(), "no token");
+        Test.assertMessage(AbsApi.syncProblem() != null, "says so");
+        AbsApi.saveDownload({ "token" => "stw_x" });
+        Test.assertMessage(AbsApi.asksPhone() && !AbsApi.needsSignIn(), "asks");
+        Test.assertEqual(SyncAddress.summary(), AbsApi.typedSyncServer());
+        AbsApi.savePhoneServer("http://192.168.1.20:8001");
+        Test.assertEqual(AbsApi.syncServer(), "http://192.168.1.20:8001" + AbsApi.apiPath());
+        Test.assertMessage(SyncAddress.summary().find("192.168.1.20:8001") != null, "shows what was found");
+        Test.assertMessage(AbsApi.syncProblem() == null, "has an address");
+        Test.assertMessage(AbsApi.typedSyncServer().length() > 0, "the name is kept");
+    }
+    // Not a .local name, or an account that is reached without the phone.
+    var fixed = ["local", "a.localhost", "x.local.example.com", "10.0.0.5:8001"];
+    for (var i = 0; i < fixed.size(); ++i) {
+        AbsApi.saveSyncServer(fixed[i]);
+        Test.assertMessage(!AbsApi.asksPhone() && (AbsApi.syncServer() != null), fixed[i]);
+        Test.assertEqual(SyncAddress.summary(), fixed[i]);
+    }
+    AbsApi.saveLogin(SyncAddressFixtures.MAIN, "t");
+    AbsApi.saveSyncServer("nas.local");
+    Test.assertMessage(AbsApi.syncServer().find("nas.local") != null, "as before");
+    Test.assertMessage(AbsApi.syncProblem() == null, "not through the phone");
+    SyncAddressFixtures.clear();
+    return true;
+}

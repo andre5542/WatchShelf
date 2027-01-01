@@ -1,3 +1,4 @@
+using Toybox.Application;
 using Toybox.Media;
 using Toybox.WatchUi;
 
@@ -116,6 +117,20 @@ module Errors {
         var stats = null;
         try { stats = Media.getCacheStatistics(); } catch (e) { stats = null; }
         return cacheLine(stats);
+    }
+
+    // For a sync that had no address at all: short, because the system shows it.
+    // AbsApi.syncProblem() is the longer text, for "Last sync failed".
+    function noAddressMessage() {
+        return AbsApi.needsSignIn() ? "Log out, sign in again" : "No address: choose Sync now";
+    }
+
+    // Under a failed download: why the phone's last address is an old one, or
+    // null when the phone gave it just before, or wasn't involved.
+    function phoneLine() {
+        var note = Application.Storage.getValue(Store.PHONE_NOTE);
+        if (!AbsApi.findsByPhone() || (note == null)) { return null; }
+        return (note == 200) ? "Phone: found no address" : "Phone: no answer (" + note + ")";
     }
 
     // Always retain the raw callback code for support, including code 200 with

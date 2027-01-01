@@ -45,6 +45,10 @@ module Store {
     const HOME_SERVER = "absHomeServer";
     // The phone's last answer to where a sync can download (PhoneAddress).
     const PHONE_SERVER = "absPhoneServer";
+    // Why the phone's last reply gave no address: 200 when it found none, else
+    // the code of the failed request (0 for no reply in time). Absent when it
+    // gave one, or was never asked.
+    const PHONE_NOTE = "absPhoneNote";
     const SYNC_TOKEN = "absSyncToken";
     // Optional reverse-proxy credential, set on-watch (see ProxyHeader.mc).
     // A proxy in front of the sidecar can require this header before it
@@ -136,5 +140,5 @@ module Versions {
     // This fork's version, shown at the foot of the menu so that a copied file
     // can be told from the one before. The same as store/version.txt; the
     // build checks it.
-    const fork = "0.3.6";
+    const fork = "0.3.7";
 }

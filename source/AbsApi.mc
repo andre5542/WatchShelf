@@ -99,22 +99,59 @@ module AbsApi {
     // Downloaded menu (SyncAddress.mc), is used for every request a sync makes:
     // audio, positions and podcast checks. Unset, nothing changes.
     // A Storyteller+ server can send its own at sign-in (see saveDownload), and
-    // then nobody types one. A typed address wins over that.
+    // then nobody types one. A typed address wins over that, except a .local
+    // name (see fixedSyncServer).
     // SyncDelegate sets `syncing` for the length of a run. It isn't stored, so a
     // run that dies can't leave the foreground on the wrong address.
     var syncing = false;
     function syncServer() {
-        var typed = Application.Storage.getValue(Store.SYNC_SERVER);
+        var typed = fixedSyncServer();
         if ((typed != null) || !viaPhoneOnly()) { return typed; }
         var phone = Application.Storage.getValue(Store.PHONE_SERVER);
         return (phone != null) ? phone : Application.Storage.getValue(Store.HOME_SERVER);
     }
-    // Ask the phone before a sync (see PhoneAddress)? Not when an address was
-    // typed, and not without the download token: the answer can be a network
-    // that others share, where the sign-in token must not go.
+    // The typed address that a sync uses as it is, or null. The watch can't look
+    // up a .local name, but the phone can. So with a sign-in through the phone,
+    // such a name means the same as nothing typed: the phone finds the server
+    // before each sync, and its address is free to change.
+    function fixedSyncServer() {
+        var typed = Application.Storage.getValue(Store.SYNC_SERVER);
+        return ((typed != null) && viaPhoneOnly() && isLocalName(typed)) ? null : typed;
+    }
+    function isLocalName(url) {
+        var start = url.find("://");
+        var host = (start == null) ? url : url.substring(start + 3, url.length());
+        var ends = ["/", ":"];
+        for (var i = 0; i < ends.size(); ++i) {
+            var at = host.find(ends[i]);
+            if (at != null) { host = host.substring(0, at); }
+        }
+        var n = host.length();
+        return (n > 6) && host.substring(n - 6, n).toLower().equals(".local");
+    }
+    // Does the phone say where to download from, not a typed address?
+    function findsByPhone() {
+        return viaPhoneOnly() && (fixedSyncServer() == null);
+    }
+    // Ask the phone before a sync (see PhoneAddress)? Not without the download
+    // token: the answer can be a network that others share, where the sign-in
+    // token must not go.
     function asksPhone() {
-        return viaPhoneOnly() && (Application.Storage.getValue(Store.SYNC_SERVER) == null)
-            && (Application.Storage.getValue(Store.SYNC_TOKEN) != null);
+        return findsByPhone() && (Application.Storage.getValue(Store.SYNC_TOKEN) != null);
+    }
+    // Why a sync has nowhere to download from, as text for the user, or null
+    // when it has an address. Without one, the sign-in address is left, and
+    // during a sync that is the watch itself.
+    function syncProblem() {
+        if (!findsByPhone() || (syncServer() != null)) { return null; }
+        if (needsSignIn()) { return WatchUi.loadResource(Rez.Strings.syncSignIn); }
+        var note = Application.Storage.getValue(Store.PHONE_NOTE);
+        if (note == null) { return WatchUi.loadResource(Rez.Strings.syncAskPhone); }
+        if (note == 200) { return WatchUi.loadResource(Rez.Strings.syncNoAddress); }
+        return WatchUi.loadResource(Rez.Strings.syncNoAnswer) + "\n(" + note + ")";
+    }
+    function needsSignIn() {
+        return findsByPhone() && (Application.Storage.getValue(Store.SYNC_TOKEN) == null);
     }
     // The relay's port on the phone, and the server's address at home if known.
     function phoneQuestion() {
@@ -129,15 +166,16 @@ module AbsApi {
         return ask;
     }
     // Keep the phone's answer. Anything else than an http address, or no
-    // address at all, leaves the last one.
+    // address at all, leaves the last one. True when it was an address.
     function savePhoneServer(url) {
-        if (!(url instanceof Lang.String) || (url.find("http://") != 0)) { return; }
+        if (!(url instanceof Lang.String) || (url.find("http://") != 0)) { return false; }
         var main = serverUrl();
         url = fullServer(url, "http://", (withoutPath(main) != null) ? apiPath() : "");
-        if (url == null) { return; }
+        if (url == null) { return false; }
         var old = Application.Storage.getValue(Store.PHONE_SERVER);
         Application.Storage.setValue(Store.PHONE_SERVER, url);
         if ((old == null) || !old.equals(url)) { JobStore.retryNow(); }
+        return true;
     }
     // The sign-in address is the phone itself. Any other address also works
     // over the watch's Wi-Fi, away from home too, so it stays in use.
@@ -164,6 +202,7 @@ module AbsApi {
         var url = download["url"];
         if (token instanceof Lang.String) {
             Application.Storage.setValue(Store.SYNC_TOKEN, token);
+            JobStore.retryNow();
         }
         if ((url instanceof Lang.String) && (url.find("http") == 0)) {
             Application.Storage.setValue(Store.HOME_SERVER, _noSlash(url));
@@ -174,6 +213,7 @@ module AbsApi {
         Application.Storage.deleteValue(Store.SYNC_TOKEN);
         Application.Storage.deleteValue(Store.HOME_SERVER);
         Application.Storage.deleteValue(Store.PHONE_SERVER);
+        Application.Storage.deleteValue(Store.PHONE_NOTE);
     }
 
     // Save a typed download address, or clear it when nothing was typed. A bare
@@ -193,9 +233,14 @@ module AbsApi {
         }
         JobStore.retryNow();
     }
-    // The other way round, for the keyboard and the menu.
-    function shortSyncServer() {
-        var url = shortServer(syncServer());
+    // The other way round: the address in use for the menu, and only what was
+    // typed for the keyboard. Saving an address that was found would fix it.
+    function shortSyncServer() { return shortAddress(syncServer()); }
+    function typedSyncServer() {
+        return shortAddress(Application.Storage.getValue(Store.SYNC_SERVER));
+    }
+    function shortAddress(url) {
+        url = shortServer(url);
         if (url.find("http://") == 0) {
             var bare = url.substring(7, url.length());
             if (isIpAddress(bare)) { return bare; }
