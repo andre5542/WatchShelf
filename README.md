@@ -12,9 +12,9 @@ This Garmin watch app downloads audiobooks from your own [Storyteller](https://g
 
 _Sign-in with a code, and the books of a test server. This is a drawing made from the app's own code, not a photo._
 
-<img src="docs/images/time-left.png" width="700" alt="The list of downloaded books on the watch: 3h 1m left under one, 2h 45m left and 17% synced under another, and Finished under a third" />
+<img src="docs/images/time-left.png" width="700" alt="The list of downloaded books on the watch: 2h 26m left under one, 8h 9m left and 6% synced under another, and Finished under a third" />
 
-_The listening time left under each downloaded book. Also a drawing, with made-up books._
+_The listening time left under each downloaded book. Also a drawing, with made-up times._
 
 ## What is different
 
