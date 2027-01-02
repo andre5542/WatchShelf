@@ -2,6 +2,7 @@ using Toybox.Application;
 using Toybox.Test;
 
 // The listening time left under each downloaded book (TimeLeft, PlayMenu).
+(:test)
 module TimeLeftFixtures {
     // A book of two files, 3 h 20 min, fully downloaded unless `parts` says less.
     const DURS = [7200, 4800];
