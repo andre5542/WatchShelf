@@ -23,6 +23,7 @@ class PlayMenu extends WatchUi.Menu2 {
 
         var index = Application.Storage.getValue(Store.BOOK_INDEX);
         if (index == null) { index = []; }
+        var progress = Progress.all();
 
         for (var i = 0; i < index.size(); ++i) {
             var itemId = index[i];
@@ -33,19 +34,21 @@ class PlayMenu extends WatchUi.Menu2 {
             if (count == 0) { continue; }
             var meta = BookStore.get(itemId);
             var title = ((meta != null) && (meta["title"] != null)) ? meta["title"] : "Book";
-            var sub;
+            var sub = null;
             if ((meta != null) && (meta["durs"] != null)) {
+                sub = TimeLeft.label(meta["durs"], progress[itemId], BookStore.activeSpeed(itemId));
                 // Percentage of the suffix intentionally selected for this
-                // watch. Already-listened head chunks are omitted, so a fully
-                // cached tail is 100% synced rather than (say) 40% of the whole
-                // book. Legacy records default first() to 0 and retain ordinary
-                // full-book percentage semantics.
+                // watch, until all of it is there. Already-listened head chunks
+                // are omitted, so a fully cached tail is complete rather than
+                // (say) 40% of the whole book. Legacy records default first()
+                // to 0 and retain ordinary full-book percentage semantics.
                 var needed = Chunks.total(meta["durs"]) - BookStore.first(itemId);
-                if (needed > 0) {
+                if ((needed > 0) && ((count < needed) || (sub == null))) {
                     var pct = ((count * 100) / needed.toFloat()).toNumber();
-                    if ((count > 0) && (pct < 1)) { pct = 1; }
+                    if (pct < 1) { pct = 1; }
                     if (pct > 100) { pct = 100; }
-                    sub = pct.toString() + "% " + WatchUi.loadResource(Rez.Strings.synced);
+                    var synced = pct.toString() + "% " + WatchUi.loadResource(Rez.Strings.synced);
+                    sub = (sub == null) ? synced : sub + ", " + synced;
                 }
             }
             // Corrupt/pre-duration legacy metadata should stay visible rather
@@ -58,9 +61,10 @@ class PlayMenu extends WatchUi.Menu2 {
     }
 
     // Back here from a book's Delete, or from a sync that moved the
-    // percentages: the list must follow. A list left empty (the last book
-    // deleted) goes back to the main menu - from a timer, because popView
-    // inside onShow can lock the UI thread on real devices (see ProxyHeader).
+    // percentages or the positions: the list must follow. A list left empty
+    // (the last book deleted) goes back to the main menu - from a timer,
+    // because popView inside onShow can lock the UI thread on real devices
+    // (see ProxyHeader).
     function onShow() {
         MenuRows.sync(self, new PlayMenu());
         if (getItem(0) == null) {

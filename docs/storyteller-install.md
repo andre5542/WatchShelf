@@ -80,7 +80,7 @@ Plain `http://` is not encrypted, so anyone on the same Wi-Fi could read what th
 
 ## 3. Copy the app to the watch (Windows)
 
-1. From [release 0.3.7](https://github.com/andre5542/WatchShelf/releases/tag/watch-v0.3.7), download `watch-app-fr255m.prg` for the 255 Music, or `watch-app-fr255sm.prg` for the 255S Music.
+1. From [release 0.3.8](https://github.com/andre5542/WatchShelf/releases/tag/watch-v0.3.8), download `watch-app-fr255m.prg` for the 255 Music, or `watch-app-fr255sm.prg` for the 255S Music.
 2. Connect the watch to the PC with its USB cable.
 3. In File Explorer, open the watch, then Internal Storage, then `GARMIN`, then `APPS`.
 4. Copy the file into `APPS`.

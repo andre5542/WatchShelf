@@ -19,6 +19,7 @@ Both use Storyteller's own position sync, so the phone app, the Kindle plugin, a
 - The server can [send that address](images/home-address-from-server.png) at sign-in (0.3.5, a test), so nobody types it. It also sends a token that only fetches audio and exchanges positions. Syncs to the download address use that token, never the sign-in token. An address you type yourself still wins, except a `.local` name from 0.3.7.
 - Just before a sync, the watch asks the Storyteller+ app on the phone [where to download from](images/phone-address.png) (0.3.6, a test). Away from home, that is the phone's hotspot. If the app does not answer, the watch uses the last address. The last row of the menu shows the version, for example `StoryShelf alpha 0.3.6`.
 - A typed `.local` name [means "ask the phone"](images/local-name.png) (0.3.7, a test). Before, such a name stopped the watch from asking, and each download failed. If the phone does not answer, finds no server, or the watch needs a new sign-in, the watch says so and does not start the sync. `Download address` shows `Phone:` before an address that the phone found.
+- `Play downloaded` shows [the listening time left](images/time-left.png) under each book (0.3.8). At 1.5x, it is the time that you will really listen, not the length of the book. A book that still downloads also shows its percentage, and a book that you finished shows `Finished`. If you listen on another device, the time changes after the next sync.
 
 ## Store build
 

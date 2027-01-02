@@ -12,10 +12,15 @@ This Garmin watch app downloads audiobooks from your own [Storyteller](https://g
 
 _Sign-in with a code, and the books of a test server. This is a drawing made from the app's own code, not a photo._
 
+<img src="docs/images/time-left.png" width="700" alt="The list of downloaded books on the watch: 2h 26m left under one, 8h 9m left and 6% synced under another, and Finished under a third" />
+
+_The listening time left under each downloaded book. Also a drawing, with made-up times._
+
 ## What is different
 
 - It plays audiobooks from a Storyteller server, not from Audiobookshelf.
 - You can sign in with a code that you approve on your phone.
+- Each downloaded book shows the listening time left.
 - The store build is for the Forerunner 255 Music and the Forerunner 255S Music.
 
 The watch app stays as close to upstream as possible, so most of the Storyteller code runs on the server. [How the Storyteller support works](docs/storyteller-plan.md) explains this.
@@ -24,7 +29,7 @@ The watch app stays as close to upstream as possible, so most of the Storyteller
 
 ## Install
 
-The app is an alpha, version 0.3.7, and it is not in the Connect IQ Store yet. To install it, follow the [install steps](docs/storyteller-install.md). The [first test on a real watch](docs/first-real-watch-test.md) is a checklist for after that.
+The app is an alpha, version 0.3.8, and it is not in the Connect IQ Store yet. To install it, follow the [install steps](docs/storyteller-install.md). The [first test on a real watch](docs/first-real-watch-test.md) is a checklist for after that.
 
 If you build the app yourself, see [how to release a new version](docs/store-release.md).
 
