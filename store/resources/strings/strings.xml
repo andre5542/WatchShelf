@@ -26,6 +26,11 @@
     <string id="syncNow">Sync now</string>
     <string id="syncing">Syncing...</string>
     <string id="synced">synced</string>
+    <!-- listening time left under a downloaded book (TimeLeft.mc); keep it short -->
+    <string id="leftHours">$1$h $2$m left</string>
+    <string id="leftMinutes">$1$m left</string>
+    <string id="leftUnderMinute">Under 1m left</string>
+    <string id="bookFinished">Finished</string>
     <string id="lastSyncError">Last sync failed</string>
     <string id="lastSync">Last sync</string>
     <string id="nothingToDownload">No unlistened audio\nto sync</string>
